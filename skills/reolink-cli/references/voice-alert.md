@@ -18,11 +18,11 @@ Product recipe: on person/vehicle detection, play a dynamic voice line from the 
 - **Must** cap single-clip length under ~90 s. Longer clips exceed the gateway's frame size budget.
 - During a `talk_open` / push, other commands on the same session continue to work — but avoid issuing `ptz move` or `preview start` mid-push (they share the TCP connection and can stutter the audio pacer).
 
-### 422 BUSY — handled automatically (as of v0.2.11)
+### Talkback busy — handled automatically (as of v0.2.11)
 
-The `audio.talk` path no longer shares a TCP with the pooled session. Each clip gets a dedicated login that skips cmd 192 (alarm subscribe), which previously collided with cmd 201 (talk open) on E1 Outdoor fw v3.1.0.5714. On the rare transient 422 the CLI auto-retries once with a 3s + 5s backoff after the gateway evicts the pooled session.
+The `audio.talk` path no longer shares a TCP with the pooled session. Each clip gets a dedicated login that skips cmd 192 (alarm subscribe), which previously collided with cmd 201 (talk open) on E1 Outdoor fw v3.1.0.5714. On a transient busy answer the CLI auto-retries once with a 3s + 5s backoff after the gateway evicts the pooled session.
 
-**You should almost never see a 422 surface.** When it does, the cause is usually *another* client holding the device-side talk slot — not a bug in this CLI:
+**You should almost never see a busy error surface.** When it does, the cause is usually *another* client holding the device-side talk slot — not a bug in this CLI:
 
 1. **Stale gateway process on a different port.** `pgrep -fa reolink-gateway` — if two are running, the older one may still have an `ESTABLISHED` TCP to the camera. `kill` it and retry.
 2. **Reolink app / browser / second CLI** has talkback open. Close them.
@@ -31,6 +31,40 @@ The `audio.talk` path no longer shares a TCP with the pooled session. Each clip 
 Only after those three are ruled out fall back to `system reboot` (clears talk state immediately) or waiting 2–5 min for the device timeout. **Must** NOT hammer-retry — after the automatic backoff, a third immediate attempt will keep seeing the same stale state.
 
 ## Commands
+
+### V2 talk and mixed audio capture
+
+`audio talk` defaults to v1 (`followVideoStream`). Select v2 explicitly:
+
+```bash
+reolink-cli --camera front-door audio talk --talk-version 2 \
+  --file alert.pcm --sample-rate 16000 --receive-dir ./talk-capture
+```
+
+V2 requires a matching ADPCM / PCM16 mono configuration and `FDX` +
+`mixAudioStream` in the device's TalkAbility. Unsupported devices fail before
+opening talk; v2 never silently falls back to v1. The CLI and gateway must both
+include v2 support (`set audio.talk.v2`).
+
+The gateway sends the clip and receives mixed audio over a dedicated connection,
+then sends talk-close and disconnects. Binary upload encryption follows the
+negotiated device capability; encrypted return frames are decrypted before PCM
+extraction. A failed or empty capture is reported as an error even if some audio
+was already sent. Do not automatically replay such failures.
+
+The CLI saves `near-end.pcm` (device microphone) and `far-end.pcm` (speaker
+reference) without overwriting existing files. Both are raw PCM16 LE mono; use
+the returned `mix.sampleRate` for playback. JSON output includes file paths,
+sample rate and frame count, rather than the base64 audio itself.
+
+This is a single-camera clip exchange, not a live host-microphone or AEC pipeline.
+Input is limited to 30 seconds; capture is limited to 1 MiB per track to fit the
+gateway response. Higher return sample rates can reach that limit sooner.
+Capture stops 500 ms after sending the clip, so delayed device audio can be cut
+off. Use a fresh output directory for each run. Synthetic protocol tests cover
+the implementation; real-device speaker/microphone quality still needs testing.
+
+### V1 voice alert
 
 ```bash
 # One-time setup: XDG cache dir for disposable audio artifacts.

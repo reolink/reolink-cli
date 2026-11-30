@@ -35,6 +35,34 @@ Drops the TCP session immediately (the CLI swallows the resulting `Connection re
 
 ## Firmware Upgrade
 
+### Encrypted package support (read-only, v20)
+
+```bash
+reolink-cli --camera front-door system upgrade-support
+reolink-cli --camera hub --channel 0 system upgrade-support
+```
+
+The result includes `supportEncryptUpgradePackage`, `scope`, and `channel`.
+This describes support for an **encrypted package file**, independently of
+transport encryption. The device-level result reads bit 0 of the login
+`DeviceInfo.supportBinaryEncrypt`; a Hub/NVR child reads bit 0 from that
+channel's ability item. An unavailable ability query returns an error.
+
+Use one `--camera` alias or explicit `--channel`, with the same target selection
+as the upgrade below. Batch selectors are not supported; config-only channel
+defaults do not select child targets. The query does not read, upload, or flash any package.
+
+Gateway `POST /api` (authenticated):
+
+```json
+{"action":"get","path":"system.upgradeSupport","params":{"channel":0}}
+```
+
+Omit `channel` (or use a negative integer) for the device itself; `0` selects
+the first child. Child channels are integers from 0 through 63.
+
+### Upload a package
+
 ```bash
 # Flash a local firmware package (.pak/.paks). Prompts to confirm unless -y.
 reolink-cli --camera front-door system upgrade ./RP-PCB8MX.6577_2606041284.IPC_NT17EM118MPB60B.paks

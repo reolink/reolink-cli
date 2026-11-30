@@ -4,6 +4,52 @@ All notable changes to the public `reolink-cli` distribution are documented here
 This is the customer-facing release history; it tracks the LAN-only (external)
 builds published as GitHub Releases.
 
+## [0.24.0] - 2026-11-30
+
+Versions 0.22.0 and 0.23.0 were internal builds and were never published here;
+their customer-visible changes are included below.
+
+### Added
+
+- A unified `file` command for firmware and HTTPS certificate transfers, with
+  session-key negotiation so uploads are encrypted end to end.
+- Full floodlight-task configuration: `light whiteled get` returns every field,
+  and `set --json` patches any writable one (duration, schedules, rules,
+  thresholds, sound-light alarm, SmartAI). Colour temperature is written only
+  when asked and read back.
+- Remote privacy mode / standby and polygon privacy masks, with writes verified
+  by read-back; models that do not implement them answer "unsupported".
+- `image night-vision get|set --mode auto|color|bw`: a partial write that leaves
+  the rest of the ISP configuration untouched.
+- Multi-interface LAN discovery: WS-Discovery probes every local IPv4 interface,
+  so a VPN or virtual adapter no longer hides ONVIF cameras.
+
+### Changed
+
+- Device outcomes are distinguishable end to end: `UNSUPPORTED`,
+  `DEVICE_REJECTED` and `TALKBACK_BUSY` arrive as distinct codes on the control
+  frame and as HTTP 422/400/409 on the media endpoints, so an integration can
+  skip, retry or report instead of matching on message text.
+- `vod download` writes to a `.part` file and renames it only on success. An
+  interrupted transfer is a retryable `NETWORK_ERROR` and leaves neither a
+  truncated recording nor a destroyed previous file.
+- A download whose payload is neither MP4 nor an H.264/H.265 elementary stream
+  stops at the first bytes instead of transferring undecryptable data.
+- The gateway no longer ships a web dashboard; `GET /` returns 404. The
+  token-gated HTTP API remains for the CLI, MCP and server-side integrations.
+
+### Fixed
+
+- Accept the newer firmware audio-packet magic (`15wb`), so preview no longer
+  aborts after the first frame on newer devices.
+- Name the light modes in `light whiteled --alarm-mode`, and state that
+  `light spotlight set` is a manual override the light task can end.
+- Describe the real container of a `vod download --from/--to` cut (MPEG-TS) and
+  keep the remux hint from colliding with the input path.
+- Point `events history` at `vod alarms` / `events query` when the device rejects
+  the event-log query.
+- Surface UDP 3000 conflicts during discovery.
+
 ## [0.21.0] - 2026-11-03
 
 ### Added

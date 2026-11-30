@@ -36,6 +36,18 @@ reolink-cli --camera front-door --gateway-addr 127.0.0.1:9000 events stream --ty
 reolink-cli --camera front-door --gateway-addr 127.0.0.1:9000 events stream --timeout 60
 ```
 
+## Stored history (device event log)
+
+`events history` asks the device for its own recorded event log — a different store from the live ring buffer above.
+
+```bash
+reolink-cli --camera nvr --gateway-addr 127.0.0.1:9000 --channel 3 events history --since 7d
+```
+
+- Hub/NVR firmware that implements this query answers it; a standalone camera usually rejects the call. **RLN8-410 firmware v3.3.0.282_23103128 cannot serve this history on that build.**
+- When the device does not implement the command the CLI reports **`NOT_SUPPORTED`** (exit code 6), not a generic device/protocol error, and names the alternatives.
+- Fallbacks that work when the device does not serve this log: `vod alarms` (classified alarm-video index) for recording intervals, and `events query` for the live buffer.
+
 ## Event shape
 
 Each item:

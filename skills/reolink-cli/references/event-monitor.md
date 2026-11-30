@@ -200,7 +200,7 @@ actions = [ { type = "audio_talk", pcm = "~/.cache/reolink-cli/audio/alert.pcm" 
 
 ### `audio_talk` fails
 
-As of v0.2.11, `audio.talk` routes through a **dedicated TCP** per clip (skipping cmd 192), and the CLI auto-retries once on 422 BUSY with 3s/5s backoff. You should almost never see a talkback failure surface here. If you do:
+As of v0.2.11, `audio.talk` routes through a **dedicated TCP** per clip (skipping cmd 192), and the CLI auto-retries once on a talkback-busy answer with 3s/5s backoff. You should almost never see a talkback failure surface here. If you do:
 
 1. **Other gateway processes?** — `pgrep -fa reolink-gateway`. A stale gateway on a different port can still hold an `ESTABLISHED` TCP to the camera. Kill it.
 2. **Other client talking?** — the Reolink app, a browser session, or a second CLI caller can hold the device-side talk slot. Close them.

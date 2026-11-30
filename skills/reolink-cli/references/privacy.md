@@ -23,7 +23,7 @@ contains credentials and must remain outside AI tool output and shared reports.
 
 The plugin has no separate hosted camera backend or analytics collector.
 The local CLI and gateway communicate with the devices you select. Public
-binaries are LAN-only; the public plugin uses those local device connections.
+binaries are LAN-only. Remote connectivity is unavailable in public builds.
 
 Command output returned to an AI tool, and images or recordings you authorize
 the assistant to inspect, may be sent to your AI provider and processed under
