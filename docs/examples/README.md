@@ -15,4 +15,4 @@ directory is for what you built afterwards.
 
 To add one — and to check whether yours is a recipe at all, or a missing
 command we should just build — see
-[CONTRIBUTING.md](../CONTRIBUTING.md#automation-recipes).
+[CONTRIBUTING.md](../../.github/CONTRIBUTING.md#automation-recipes).

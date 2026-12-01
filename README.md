@@ -311,7 +311,7 @@ and delete what you no longer need.
 - **LAN-only build.** The public external package requires a camera LAN address
   and does not provide remote relay connectivity. `reolink-cli --version` shows
   `(external · LAN-only)`.
-- **Report vulnerabilities privately** — see [SECURITY.md](SECURITY.md), which
+- **Report vulnerabilities privately** — see [SECURITY.md](.github/SECURITY.md), which
   also documents what the tool does by design.
 
 ### Safe credential handling
@@ -324,7 +324,7 @@ and delete what you no longer need.
   `credentials.key` kept next to the registry. Config files are owner-only
   (`0600`) and the CLI refuses to read them otherwise. **Back up the registry and
   its `credentials.key` as a pair** — neither works without the other. Details:
-  [SECURITY.md → Stored credentials](SECURITY.md#stored-credentials).
+  [SECURITY.md → Stored credentials](.github/SECURITY.md#stored-credentials).
 - **Credentials never go in a URL.** Gateway media endpoints use a session token
   that expires after 300 s of inactivity. The one exception is
   `stream url --with-auth`, which you ask for explicitly.
@@ -359,7 +359,7 @@ shasum -a 256 -c CHECKSUMS --ignore-missing    # sha256sum -c on Linux
 
 Use this committed file, **not** the `SHA256SUMS` attached to the release:
 whoever can replace a release asset can regenerate the checksum beside it. This
-proves integrity, not who built the archive — [SECURITY.md](SECURITY.md#download-verification-what-it-proves-and-what-it-does-not)
+proves integrity, not who built the archive — [SECURITY.md](.github/SECURITY.md#download-verification-what-it-proves-and-what-it-does-not)
 states exactly what it does and does not cover.
 
 ## Trademarks

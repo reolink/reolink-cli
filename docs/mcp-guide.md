@@ -280,7 +280,7 @@ not include passwords, credential files, or complete configuration directories.
 - [Operator Guide](operator-guide.md) — installation, camera registration,
   gateway operation, Hub/NVR workflows, and troubleshooting
 - [CLI Reference](cli-reference.md) — command-oriented CLI index
-- [Security Policy](../SECURITY.md) — reporting and data-handling guidance
+- [Security Policy](../.github/SECURITY.md) — reporting and data-handling guidance
 - `reolink-cli mcp-server --help` — release-specific startup options
 
 ## Classified alarm-video intervals

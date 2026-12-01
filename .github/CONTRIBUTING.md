@@ -13,9 +13,9 @@ So you can change, and we welcome PRs for:
 - `skills/reolink-cli/` — the agent skill and its reference docs
 - `commands/`, `mcp/` — slash commands and MCP wiring
 - `README.md`, `docs/`, and the other top-level docs
-- `examples/` — automations you built, see below
+- `docs/examples/` — automations you built, see below
 - `install.sh` / `install.ps1`
-- the plugin manifests (`.claude-plugin/`, `.codex-plugin/`, …)
+- the Claude plugin manifests (`.claude-plugin/`)
 
 Anything that needs a code change in the binaries — a new subcommand, a
 protocol fix, different JSON output — should be filed as an
@@ -25,7 +25,7 @@ you want. We implement it upstream and it arrives in the next release.
 ## Automation recipes
 
 People automate `reolink-cli` and want to send back what they built.
-`examples/` is where that lands and a pull request is the channel — but which
+`docs/examples/` is where that lands and a pull request is the channel — but which
 of three things you have decides whether a pull request is the right move at
 all.
 
@@ -43,9 +43,9 @@ all.
 3. **Glue we cannot build in** — Home Assistant, Frigate, a NAS, cron on your
    own box. That one is genuinely yours. Send it.
 
-A recipe is a directory, `examples/<name>/`, holding the rule file or script and
+A recipe is a directory, `docs/examples/<name>/`, holding the rule file or script and
 a `README.md` that says what it does, what you ran it against (camera model and
-firmware), and what a real run printed. Nothing under `examples/` is fetched by
+firmware), and what a real run printed. Nothing under `docs/examples/` is fetched by
 the installer, executed by the CLI, or shipped in a release, and none of it is
 covered by the compatibility promise the CLI itself makes: the contributor
 maintains it, and one that stops working gets fixed by a pull request or
