@@ -4,7 +4,7 @@ All notable changes to the public `reolink-cli` distribution are documented here
 This is the customer-facing release history; it tracks the LAN-only (external)
 builds published as GitHub Releases.
 
-## [Unreleased]
+## [0.24.1] - 2026-12-01
 
 ### Changed
 
