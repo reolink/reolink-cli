@@ -80,7 +80,11 @@ def commands_in(path: Path):
             continue
         if not fenced:
             continue
-        for m in re.finditer(r"\breolink-cli\s+([^\n|`]*)", line):
+        # The command name must stand alone: `plugins/reolink-cli` and
+        # `claude --plugin-dir …/reolink-cli` merely mention it, and treating
+        # the path segment as an invocation reported their following flags as
+        # CLI defects.
+        for m in re.finditer(r"(?<![\w./-])reolink-cli\s+([^\n|`]*)", line):
             raw = TRAILING_SHELL.sub("", m.group(1)).strip().rstrip("\\").strip()
             if raw and not raw.startswith("#"):
                 yield lineno, raw

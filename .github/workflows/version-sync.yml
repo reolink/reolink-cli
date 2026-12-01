@@ -48,6 +48,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./scripts/check-version-sync.sh --self
+      # Assertions for defects reported against this repository. They guard
+      # against a sync silently reverting a merged fix — the failure mode that
+      # motivated them — so they run on every PR and push, not only at release.
+      - run: python3 scripts/check-past-findings.py
 
   agree-with-latest-release:
     if: github.event_name != 'pull_request' && github.event_name != 'push'

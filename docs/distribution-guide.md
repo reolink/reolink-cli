@@ -4,7 +4,7 @@
 The root Dockerfile packages the published **external, LAN-only** Linux musl
 release for `amd64` or `arm64`. It downloads no source or internal SDK, verifies
 the archive against the checksum committed to the canonical public repository,
-checks for Song P2P fingerprints, and retains the binary EULA and third-party
+checks the archive for non-public binary fingerprints, and retains the binary EULA and third-party
 notices. `REOLINK_VERSION` selects the published binary version, not this
 checkout's unbuilt Rust changes. The Compose image name is a local build tag;
 no public container registry is assumed.

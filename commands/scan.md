@@ -10,6 +10,11 @@ Run `reolink-cli discover --output json` and parse the `data.devices[]` array. R
 <host>  uid=<uid>  "<name-from-scopes>"
 ```
 
-If no devices found, say so plainly and mention that UDP broadcast doesn't cross subnets — if the user's cameras are on another VLAN they will not show up here.
+For `remoteUid` records without a host, say “UID scan result; IP unknown”. This
+does not establish remote connectivity or an off-LAN location. Do not invent
+missing names or addresses, or treat saved registry entries as scan results.
 
-Do not re-scan with longer timeouts unless the user explicitly asks. The default 2 s already catches everything on the local broadcast domain.
+For an unavailable command or an empty scan, follow
+`skills/reolink-cli/references/setup.md#discovery`. Do not initialize config or
+run `device import` for a scan-only request. A scan is a snapshot, not a complete
+inventory: sleeping devices, packet loss, and broadcast boundaries can hide devices.

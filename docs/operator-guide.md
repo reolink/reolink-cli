@@ -32,7 +32,7 @@ the CLI does not mean that every camera implements it. Check `--version`,
 | Name | Purpose | Required for direct CLI use |
 |---|---|---|
 | `reolink-cli` | Accepts terminal commands and prints results | Yes |
-| `reolink-gateway` | Keeps local device connections and serves the web dashboard | Yes for device operations; shipped with the CLI package |
+| `reolink-gateway` | Keeps local device connections and serves the gateway HTTP API | Yes for device operations; shipped with the CLI package |
 | Skill | Teaches an AI assistant how to use the CLI | Optional |
 | MCP | Exposes selected operations as structured AI tools | Optional |
 | Plugin | Packages skills and client configuration | Optional |
@@ -169,7 +169,8 @@ port; use the actual port if the camera was configured differently.
 `device add` saves connection information but does not test login. If the alias
 already exists, use `device update` instead of adding it again.
 
-If this build supports P2P/UID, you can register a UID instead of an address:
+If your build supports UID-based remote access, you can register a UID instead
+of an address:
 
 ```bash
 reolink-cli device add remote-door --uid '<device-uid>' --user admin
@@ -189,8 +190,14 @@ reolink-cli gateway start --addr 127.0.0.1:9000
 ```
 
 Keep this terminal open. The command running without returning to a prompt is
-normal; press `Ctrl-C` to stop it. Add `--open` to open the dashboard at
-<http://127.0.0.1:9000/>.
+normal; press `Ctrl-C` to stop it.
+
+The gateway is the local session broker: it keeps the shared device connections
+that the CLI and MCP reuse, and serves the token-gated HTTP API that scripts and
+integrations call (`POST /api`, `/api/events`, `/api/snapshot`,
+`/api/vod/download`, …). This build has **no web dashboard** — `GET /` answers
+404. Binding beyond loopback exposes device control to your network; prefer the
+loopback default unless a remote integration needs the API.
 
 `127.0.0.1:9000` is the **gateway address on the computer**. It is different
 from the camera address such as `192.0.2.10:9000`; the same port number is not a
@@ -252,9 +259,8 @@ reolink-cli light --help
 reolink-cli light ir set --help
 ```
 
-The default protocol is the stable v20 surface. v30 is provisional and limited;
-ordinary users should not add `--protocol` unless a release note or support
-instruction explicitly asks for it.
+The CLI selects the protocol automatically from the device entry. Do not add
+`--protocol` unless a release note or support instruction explicitly asks for it.
 
 ### Where configuration lives
 
@@ -1147,9 +1153,9 @@ reolink-gateway --version
 ```
 
 This downloads and verifies the CLI and gateway binaries. It does not update an
-AI skill or guarantee that an already-running gateway restarts. Internal P2P
-builds should be updated from their original distribution channel; the current
-self-update path selects the external LAN-only asset and may remove UID support.
+AI skill or guarantee that an already-running gateway restarts. If you installed
+from a different distribution channel, update from that channel; the self-update
+path selects the external LAN-only asset and may remove UID support.
 Windows does not currently replace itself in place; stop the processes, download
 the new archive, and run the installer again.
 
@@ -1244,7 +1250,6 @@ reolink-cli notify push set --help
 reolink-cli completions powershell
 ```
 
-The gateway dashboard (`gateway start --open`) also provides a searchable
-command directory. If you want AI operation, use the [README AI integration
+If you want AI operation, use the [README AI integration
 section](../README.md#ai-agents--mcp) to install the optional Skill or configure
 MCP; the direct CLI workflow is complete without either.

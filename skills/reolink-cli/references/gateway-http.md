@@ -106,11 +106,12 @@ curl -s -o /tmp/snap.jpg "http://127.0.0.1:9000/api/snapshot?token=$TOKEN&host=1
 curl -s -o /tmp/clip.h264 "http://127.0.0.1:9000/api/vod/download?token=$TOKEN&host=192.168.1.43:9000&fileName=$NAME"
 ```
 
-## Dashboard Endpoints
+## HTTP API endpoints
 
-The gateway's built-in dashboard drives itself through these. They are stable
-enough to script against, but the CLI is the supported surface — reach for these
-only when you are building a UI.
+The embedded web dashboard has been removed from this build (it is being split
+into a separate project); `GET /` returns 404. These endpoints remain for the
+CLI, MCP and server-side integrations. The CLI is the supported
+surface — reach for these only when you are building a UI.
 
 | Endpoint | Method | Purpose |
 |---|---|---|
@@ -119,7 +120,7 @@ only when you are building a UI.
 | `/api/cameras` | GET / POST | list the registry / add an entry |
 | `/api/discover` | GET | LAN discovery, same probes as `discover` |
 | `/api/doctor` | GET | health checks; `/api/doctor/fix` (POST) applies them |
-| `/api/recent-ops` | GET | recent operations, for the dashboard's activity list |
+| `/api/recent-ops` | GET | recent operations (kept for API consumers) |
 
 This table and the streaming list above are the complete set the gateway
 serves. If you find one that is not here, the docs are stale — please say so.

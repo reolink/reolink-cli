@@ -53,18 +53,34 @@ downloading the `.zip` by hand does not.
 ## Discovery
 
 ```bash
-# Bootstrap sample config + cameras registry files (one-time)
-reolink-cli config init
+# List discovery results without changing the registry or initializing config
+reolink-cli discover --output json
+```
 
-# Discover LAN hosts (ONVIF + TCP) and remote UIDs
-reolink-cli discover --timeout-secs 3
+For a discovery-only request, report this scan's results. `device list` can
+provide saved aliases, but saved entries do not establish current reachability.
+Use `device import` only when the user requests registration.
+
+**If the command appears unavailable:** retain its exit status and full stderr.
+Check `command -v reolink-cli` (PowerShell: `Get-Command reolink-cli`),
+`reolink-cli --version`, and `reolink-cli discover --help` in the same runtime
+(including the selected container, if any). Inspect complete help, not `head`.
+Fix a confirmed path or argument mismatch and retry the read-only command once.
+If that installed binary really lacks discovery, report its path/version and
+the observed error. Do not substitute `device import`, install another build,
+or scan a subnet merely because discovery was assumed unavailable. Broader
+network diagnostics belong to a requested connectivity investigation.
+
+For a separate request to check a known target:
+
+```bash
 
 # Probe a known target, no login
 reolink-cli --host 192.168.1.43 --user admin ping       # REOLINK_PASSWORD env
 reolink-cli --uid 952700EXAMPLE001 --user admin ping
 ```
 
-First remote (UID) probe warms up the connection; 10–15s is normal. Bump `--timeout-secs` if needed.
+Discovery's `--timeout-secs` controls the scan window, not a UID login timeout.
 
 LAN discovery sends the native Reolink UDP probe on every active IPv4 interface
 broadcast domain plus `255.255.255.255`, so dual-NIC hosts should now see
@@ -77,13 +93,19 @@ cameras on each directly attached subnet in one scan.
   friendly name (`reolink-lan://name/…` scope), the hardware model
   (`reolink-lan://hardware/…` scope), the device kind, and the port-qualified
   host (`<ip>:9000` — the form `device add --host` wants). This probe answers
-  regardless of the ONVIF setting, so these fields are the ones you can count
-  on for every device.
+  independently of the ONVIF setting; report only the fields actually returned.
 - **ONVIF WS-Discovery** (`lan`) supplies the ONVIF endpoint, `xaddrs`, and the
   hardware model in `onvif://…` scopes — **only for devices with ONVIF enabled**
   in the camera/NVR settings (Network → Advanced → Port/server settings; it is
   off by default on many models). Toggling ONVIF on a device adds or removes
   this extra metadata in its entry; UID, name and MAC are unaffected.
+- **SDK UID discovery** (`remoteUid`, internal builds only) returns UIDs without
+  a host address. This label does not prove remote connectivity, a completed
+  login, an off-LAN location, or closed LAN ports. Report these separately as
+  UID scan results with unknown IP; do not describe them as verified remote devices.
+- **BC3.0 LAN discovery** supplies the fields returned by that probe.
+  External builds ship without the remote-access SDK; an unsupported `remoteUid`
+  probe is expected.
 
 `mac` is the field to join on when matching `discover` output against DHCP
 leases or a router's client list — it is stable across the address changes that
@@ -97,9 +119,13 @@ changing what you learn about them. Do not treat `counts` differences across
 machines as a fault — compare the per-device fields instead.
 
 **When `discover` returns empty:**
-1. First run `reolink-cli device list` — user may already have cameras registered; if the target camera exists, verify with `ping` + `login` and report to the user. Don't invent data.
-2. If no matching camera is registered, ask the user whether they want to enter a known IP/UID manually (use `device add CAMERA --host IP:PORT --user admin`) or extend the timeout (`--timeout-secs 10`).
-3. Don't call `device import` with empty results — it would no-op silently and confuse follow-up.
+Report “no devices answered this scan”, not “there are no cameras”. Inspect
+`diagnostics` and `warnings`: failed probes differ from successful empty scans.
+A single longer read-only scan (for example `--timeout-secs 5`) is reasonable
+when an expected device may have missed a probe; avoid repeated scans without
+new evidence. Sleeping cameras and other broadcast domains may not answer.
+Saved entries from `device list` remain unverified until separately checked.
+Do not initialize config, import devices, or start a login sweep to fill an empty list.
 
 ## Device Registry
 
@@ -261,3 +287,86 @@ reolink-cli --camera doorbell config set power-mode --value '{"mode":"battery"}'
 An actual switch returns `data.value.requestedMode`, `accepted`, and `status` (automatic cmd 253 readback). **Do not claim a mode change from ACK / `accepted` alone.** `status.powerSupplyStatus=normal` confirms adapter mode. `lowChargeOnly` means the external source can only charge; `disconnected`/`tooLow`/`tooHigh`/`unknown`, or an omitted field, do not confirm it. `adapterStatus=adapter` alone is insufficient: a DBB3 connected to Type-C without terminal wiring may report `disconnected`. A status readback failure explicitly says the switch was accepted; do not assume it was rolled back.
 
 Preserve device error codes: **426** insufficient external power, **427** wired power disconnected, **428** empty battery. Address the reported physical condition before retrying. Cmd 805 switches supply modes; `record schedule` and cmd 451/452/626 configure other behavior.
+
+## Cloud account login
+
+Account login uses HTTPS directly and does not require the gateway:
+
+```bash
+reolink-cli login --cloud --account user@example.com
+```
+
+For multiple cloud accounts, give each login a profile and use it when listing
+or registering devices:
+
+```bash
+reolink-cli login --cloud --profile work --account work@example.com
+reolink-cli login --cloud --profile home --account home@example.com
+reolink-cli device list --cloud --profile work
+reolink-cli device add doorbell --uid DEVICE_UID --auth cloud --profile home
+```
+
+`device list --cloud` reports devices that support passwordless V3 cloud
+authorization. The cloud service may also return locally associated bindings;
+those entries are omitted because they cannot be used by `--cloud --uid`.
+
+The cloud login mode prompts for the cloud password and, when needed, for a
+verification code. The account's enabled methods come from the login
+challenge: `totp`, `backup_code`, `email`, `backup_email` and `password`
+(disabled by default). One enabled method is used automatically; when several
+are enabled, name one with `--mfa-method`. E-mail methods also need the
+address when it is not the account's own (`--mfa-email`). For automation use
+`--password-stdin` and `--otp CODE`; never put a password in argv or copy the
+stored account token into a transcript. The production API is
+`https://apis.reolink.com`; `login --cloud --api HTTPS_ROOT` selects another
+environment. The account session is stored encrypted; the password is not saved.
+
+A device must support V3 passwordless authorization to use this mode.
+For an agent the login must be completable without exposing the CLI: run
+`login --cloud --account EMAIL --gui-prompt`, which asks for the password and
+the verification code in native desktop dialogs on the user's own machine (macOS
+today) — nothing enters the conversation, and the agent never sees either
+value. The agent then runs every command without a secret —
+`--cloud --uid DEVICE_UID <command>`, or an MCP tool call with
+`{"uid": "...", "cloud": true}` (`cloudProfile` names another saved account).
+Where no desktop session exists, ask the user to run the same command in their
+own terminal; a non-interactive login without credentials fails with a message
+naming that handoff. Never ask for the password in chat, and do not ask for the
+verification code unless the user offers it. If a command reports that the
+session expired and could not be refreshed, run the login again. After one
+successful login the service issues a 30-day MFA trust token, stored with the
+session, so later logins need no verification code.
+
+**Headless hosts (servers, SSH, containers) have no desktop dialog.** The normal
+path is a terminal: run `login --cloud` locally or over SSH and the password and
+code prompts work there — the code prompt needs a TTY. With no terminal at all,
+pass `--password-stdin` for the password and `--otp CODE` for the code; an
+unattended host can generate the code from a stored TOTP secret (for example
+`oathtool --totp -b "$SECRET"`). `--gui-prompt` is for desktop sessions only;
+where no desktop session exists the CLI says so and names these alternatives
+instead of pretending the user cancelled.
+To persist the mode on a camera alias, register it with `--auth cloud`:
+
+```bash
+reolink-cli device add doorbell --uid DEVICE_UID --host 192.168.1.100:9000 --auth cloud
+reolink-cli --camera doorbell info
+```
+
+Use a current local gateway (or a loopback SSH tunnel), then:
+
+```bash
+reolink-cli --cloud --uid DEVICE_UID --host 192.168.1.100:9000 info
+```
+
+For a non-alias direct command, select a non-default account with
+`--cloud-profile NAME`.
+
+UID remains required for cloud authorization even over LAN. An internal build
+can also connect by UID without `--host`; the external build remains LAN-only.
+Do not substitute the cloud account password for a camera password. No account
+registration or device binding is performed. When the provider returns a
+refresh token, cloud commands renew the saved account session automatically and
+persist the new token without another TOTP prompt. Older sessions without a
+refresh token, or sessions whose refresh token is rejected, require repeating
+`login --cloud --account EMAIL`; this replaces the saved session for the
+selected profile. Existing device/gateway sessions expire separately.

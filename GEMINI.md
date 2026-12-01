@@ -56,7 +56,7 @@ Never pass `--password PLAIN` on argv. Use `--alias front-door` (from `aliases.t
 
 **PTZ:** `ptz move DIR [--speed 1-64]`, `ptz stop`, `ptz preset list|goto|set|delete`, `ptz zoom|focus get|set`
 
-**Light:** `light ir get|set --state auto|on|off`, `light spotlight set --enable|--disable`, `light whiteled get|set`
+**Light:** `light ir get|set --state auto|on|off`, `light spotlight set --enable|--disable`, `light whiteled get|set [--brightness 0-100] [--color-temp 0-100] [--alarm-mode 0-7] [--detect-type ...]` (steady light = `--alarm-mode 2|3|7`)
 
 **Image:** `image flip get|set [--flip] [--mirror]`, `image tune get|set [--bright N] [--contrast N] ...` (0–255, 128=neutral)
 

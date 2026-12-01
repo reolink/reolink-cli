@@ -2,7 +2,12 @@
 
 ## Light
 
-Status-LED = small body LED. IR = invisible night-vision. Spotlight = manual white. Whiteled = same bulb, alarm-triggered.
+Status-LED = small body LED. IR = invisible night-vision. Spotlight = the device's manual white-light override. Whiteled = the floodlight task that owns the same bulb (mode, brightness, colour temperature).
+
+`light spotlight set --enable` is a manual override, **not** a lasting "on":
+on a floodlight camera the light task keeps running and turns the lamp off
+again when its alarm window ends. For light that stays on, set a steady mode
+(`--alarm-mode 2` always on at night, `3` schedule, `7` lighting).
 
 ```bash
 # IR LED (night vision)
@@ -18,10 +23,21 @@ reolink-cli --camera front-door light statusled set --state off
 reolink-cli --camera front-door light spotlight set --enable
 reolink-cli --camera front-door light spotlight set --disable
 
-# White LED alarm config
+# Floodlight task: mode, brightness, colour temperature
 reolink-cli --camera front-door light whiteled get
+reolink-cli --camera front-door light whiteled set --alarm-mode 2            # always on at night
 reolink-cli --camera front-door light whiteled set --enable --brightness 80 --detect-type people,vehicle
+reolink-cli --camera front-door light whiteled set --color-temp 30           # 0..100 extremes; tunable-white models only (confirm which end is warm)
+reolink-cli --camera front-door light whiteled set --duration 180            # seconds the lamp stays on after a trigger
+
+# Anything else the task reports is writable through one JSON patch
+reolink-cli --camera front-door light whiteled set --alarm-mode 3 \
+  --json '{"schedule":{"startHour":19,"startMin":30,"endHour":5,"endMin":45}}'
+reolink-cli --camera front-door light whiteled set --json '{"scheduleList":{"items":[{"enable":1,"daymap":97,"action":1,"timeStamp":1,"time":{"year":2026,"month":11,"day":24,"hour":20,"minute":30,"second":0}}]}}'
 ```
+
+`light whiteled get` returns the whole task; `null` means the model does not
+report that field, and a read-only key in a patch is rejected by name.
 
 ## Image
 
@@ -67,11 +83,12 @@ reolink-cli --camera front-door audio replies              # list quick-reply cl
 
 ## Privacy Masks
 
-Region JSON: array of `{block:{x, y, width, height}}` in device-pixel coordinates. Always `get` first to see current layout before editing.
+Region JSON: array of `{x, y, width, height}` as `0.0`–`1.0` fractions of the frame (same convention as the PTZ guard rectangle). Always `get` first to see current layout before editing.
 
 ```bash
 reolink-cli --camera front-door privacy mask get
 reolink-cli --camera front-door privacy mask set --enable
+reolink-cli --camera front-door privacy mask set --enable --json '[{"x":0,"y":0,"width":0.5,"height":0.5}]'
 reolink-cli --camera front-door privacy mask set --disable
 ```
 

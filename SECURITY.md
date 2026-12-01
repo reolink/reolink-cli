@@ -105,7 +105,7 @@ Knowing the intended behaviour makes it easier to tell a bug from a feature:
   `evil.example` — perfectly matching, and refused anyway because the gateway
   never bound that name.
 
-  **Consequence:** reaching the dashboard from a browser through a custom
+  **Consequence:** reaching the gateway API from a browser through a custom
   hostname is refused; use `localhost`, `127.0.0.1`, or the address it is bound
   to. From the server's side a custom name is indistinguishable from the attack.
   Requests without an `Origin` — `curl`, go2rtc, Home Assistant server-side

@@ -180,7 +180,7 @@ Governs whether a write operation needs a follow-up `get` to confirm the change.
 | Command | Why |
 |---|---|
 | `light ir set` | E-series returns `ok:true` but keeps old state on unsupported firmware |
-| `light whiteled set` / `light spotlight set` | Model-gated capability; silent no-op if absent |
+| `light whiteled set` / `light spotlight set` | Model-gated capability; silent no-op if absent. `--color-temp` is already verified inside the gateway — an unsupported model fails the call |
 | `image flip set` / `image tune set` | Some firmware clamps values silently |
 | `audio config set` | `visitorLoudspeaker` / `preAlarm` gated on capability bits |
 | `detect motion set` / `detect ai set` | Sensitivity may be clamped to model range |
@@ -200,12 +200,12 @@ Governs whether a write operation needs a follow-up `get` to confirm the change.
 | `users passwd` (own password) | Device enforces via auth; next login is the verify |
 | `privacy mask set` | Already uses GET-merge-SET internally |
 
-### `audio talk` — 422 BUSY
+### `audio talk` — talkback busy
 
-As of v0.2.11 the gateway routes `audio.talk` through a dedicated TCP (skipping cmd 192) and auto-retries once on 422 with 3s/5s backoff, so this rarely surfaces to the user. When it does, the remaining cause is almost always *another* process holding the device-side talk slot:
+As of v0.2.11 the gateway routes `audio.talk` through a dedicated TCP (skipping cmd 192) and auto-retries once on a busy answer with 3s/5s backoff, so this rarely surfaces to the user. When it does, the remaining cause is almost always *another* process holding the device-side talk slot:
 
 ```
-audio talk returns "talkback busy: device reports BUSY (422)..."
+audio talk returns "talkback busy: another client is talking through this camera..."
 ├── Another reolink-gateway process holding a stale TCP?
 │     └── `pgrep -fa reolink-gateway`; if multiple, kill the older one.
 │         Most common cause in dev — a prior test session's gateway still
@@ -289,7 +289,8 @@ edited ~/.config/reolink-cli/monitor-rules.toml, daemon still runs old rules
 | kick someone off | `users remove` or `users passwd` + `system reboot` | Active session survives removal until reboot |
 | turn off the blinking light | `light statusled set --state off` | Body LED |
 | night vision off | `light ir set --state off` | Invisible IR |
-| turn on the spotlight | `light spotlight set --enable` | Manual |
+| keep the light on | `light whiteled set --alarm-mode 2` (3 schedule, 7 lighting) | The task owns steady light |
+| flash the spotlight | `light spotlight set --enable` | Manual override — the task may end it |
 | alarm-triggered white LED | `light whiteled set --enable --detect-type …` | Alarm rule-driven |
 | too dark | `image tune set --bright N` | Check `light ir get` first for night |
 | upside down | `image flip set --flip` | Vertical |
