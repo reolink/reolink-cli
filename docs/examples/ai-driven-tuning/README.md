@@ -16,7 +16,7 @@ The AI will then:
 
 ## Prerequisites
 
-- You must have `reolink-cli` and `reolink-gateway` installed (see the main repository [README](../../README.md)).
+- You must have `reolink-cli` and `reolink-gateway` installed (see the main repository [README](../../../README.md)).
 - The gateway must be running: `reolink-cli gateway start --addr 127.0.0.1:9000 &`
 - You must have added at least one camera: `reolink-cli device add <camera-name> --host <ip> --user admin`
 - Your preferred AI agent must be configured with the `reolink-cli` skill.

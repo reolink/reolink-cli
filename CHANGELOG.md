@@ -4,6 +4,17 @@ All notable changes to the public `reolink-cli` distribution are documented here
 This is the customer-facing release history; it tracks the LAN-only (external)
 builds published as GitHub Releases.
 
+## [Unreleased]
+
+### Changed
+
+- One first-class agent plugin: Claude Code. Codex, Cursor, Gemini, Copilot and
+  the other agents install the same skill through the `~/.agents/skills` hub
+  (`reolink-cli setup install --agents <agent>` or `npx skills add`); the
+  per-agent manifests are gone because they duplicated the skill and made Codex
+  list it more than once.
+- Community files moved into `.github/`, and `examples/` moved under `docs/`.
+
 ## [0.24.0] - 2026-11-30
 
 Versions 0.22.0 and 0.23.0 were internal builds and were never published here;

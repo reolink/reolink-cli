@@ -21,7 +21,7 @@ steps that reproduce the problem.
 
 Please do not include camera passwords, tokens, recordings, or footage in a
 report. A redacted log or a description of the request is enough — see
-[Safe credential handling](README.md#safe-credential-handling).
+[Safe credential handling](../README.md#safe-credential-handling).
 
 ## Scope
 
@@ -65,7 +65,7 @@ runner cannot build it.
 
 If you verify downloads by hand, use the committed checksum file, not the
 `SHA256SUMS` attached to the release — see
-[Manual download verification](README.md#manual-download-verification).
+[Manual download verification](../README.md#manual-download-verification).
 
 ### If verification fails
 

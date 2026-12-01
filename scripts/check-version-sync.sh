@@ -45,20 +45,21 @@ for arg in "$@"; do
   esac
 done
 
-# --self asks only "do these manifests agree with each other?", taking
-# package.json as the reference. It exists for pull requests: a branch may
-# legitimately carry a version no release uses yet, but a hand-edit that misses
-# one of the manifests is never legitimate. Note that the checksums-file check
-# below applies here too — a version bump and its checksums/<tag>.sha256 must
-# travel in the same pull request, because the installers fail closed on a
-# missing file the moment the bump reaches the default branch. Comparing against the published release is the separate
+# --self asks only "do these manifests agree with each other?", taking the
+# Claude plugin manifest as the reference. It exists for pull requests: a branch
+# may legitimately carry a version no release uses yet, but a hand-edit that
+# misses one of the manifests is never legitimate. Note that the checksums-file
+# check below applies here too — a version bump and its
+# checksums/<tag>.sha256 must travel in the same pull request, because the
+# installers fail closed on a missing file the moment the bump reaches the
+# default branch. Comparing against the published release is the separate
 # check, and it belongs on `release: published` and a schedule.
 if [ "$self" -eq 1 ]; then
   [ -z "$want" ] || { echo "--self takes no version argument" >&2; exit 2; }
   [ "$mode" = check ] || { echo "--self cannot be combined with --set" >&2; exit 2; }
-  want=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9][^"]*\)".*/\1/p' package.json | head -n1)
-  [ -n "$want" ] || { echo "could not read a version from package.json" >&2; exit 2; }
-  echo "checking internal agreement against package.json: $want"
+  want=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([0-9][^"]*\)".*/\1/p' .claude-plugin/plugin.json | head -n1)
+  [ -n "$want" ] || { echo "could not read a version from .claude-plugin/plugin.json" >&2; exit 2; }
+  echo "checking internal agreement against .claude-plugin/plugin.json: $want"
 fi
 
 # --set never resolves the version from the published release: you run it while
@@ -99,13 +100,8 @@ fi
 #              inside a plugin entry, so take the first match rather than
 #              assuming a fixed depth)
 LOCATIONS='
-package.json:json
-openclaw.plugin.json:json
-gemini-extension.json:json
 .claude-plugin/plugin.json:json
 .claude-plugin/marketplace.json:json
-.codex-plugin/plugin.json:json
-.cursor-plugin/plugin.json:json
 '
 
 extract() { # file kind

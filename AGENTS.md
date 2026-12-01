@@ -60,12 +60,10 @@ The plugin tree (`SKILL.md`, slash commands, skill references) is already on dis
 | Agent | Skill path |
 |---|---|
 | **Claude Code** | `~/.claude/plugins/cache/reolink-cli/reolink-cli/<version>/` (auto-loaded by `/plugin install`) |
-| **Codex** | Symlinked into `~/.agents/skills/reolink-cli` by setup-codex on first install |
-| **Gemini CLI** | `GEMINI.md` next to this file is treated as agent context |
-| **Cursor / Windsurf** | `.cursor-plugin/` next to this file is auto-detected on workspace open |
-| **Other** | Read `skills/reolink-cli/SKILL.md` next to this file as a system rule |
+| **Codex / Cursor / Gemini / Copilot / other** | `~/.agents/skills/reolink-cli` — linked by `reolink-cli setup install --agents <agent>` or by `npx skills add reolink/reolink-cli` |
+| **Reading the package directly** | `skills/reolink-cli/SKILL.md` next to this file |
 
-The canonical skill reference is the local file `skills/reolink-cli/SKILL.md` inside this plugin tree. Upgrading replaces that file.
+The canonical skill reference is the local file `skills/reolink-cli/SKILL.md` inside this plugin tree. Upgrading replaces that file. There are no per-agent plugin manifests: those duplicated the same skill and made Codex list it more than once.
 
 If the cached skill in your agent looks older than the local tarball plugin tree, ask the user to re-run their agent's plugin-refresh command (e.g. in Claude Code: `/plugin update reolink-cli`).
 
@@ -125,9 +123,9 @@ Each agent surface has a different way to trigger "known fixed actions" without 
 |---|---|---|
 | **Claude Code** | **Plugin-defined slash commands** (the seven listed below) — type `/` for autocomplete | `/reolink-cli:status` |
 | **Codex** | No plugin-defined slash commands. Call the binary directly, or use natural language routed through the skill. | `!reolink-cli status` or "check current status" |
-| **Cursor** | No plugin slash commands. Same as Codex — call the CLI or ask via the `.cursor/rules/` skill. | `reolink-cli status` in terminal |
+| **Cursor** | No plugin slash commands. Call the CLI or ask via the skill installed in `~/.agents/skills`. | `reolink-cli status` in terminal |
 | **GitHub Copilot** | No extensible slash commands (`/explain` `/fix` `/tests` are platform built-ins, not pluggable). Call the CLI, or ask naturally via `.github/copilot-instructions.md`. | Natural language OR shell |
-| **Gemini CLI** | No plugin slash commands. Skill loaded from `GEMINI.md`; speak naturally. | Natural language |
+| **Gemini CLI** | No plugin slash commands. Skill installed in `~/.agents/skills`; speak naturally. | Natural language |
 | **Any terminal** | Always the fastest (no LLM latency). | `reolink-cli status` |
 
 ### The seven slash commands (Claude Code only)
@@ -195,9 +193,8 @@ Both scripts stop running `reolink-gateway` / `reolink-cli` processes whose bina
 | Agent | Command |
 |---|---|
 | Claude Code | `/plugin uninstall reolink-cli` then `/plugin marketplace remove reolink-cli` |
-| Codex | `codex marketplace remove reolink-cli` |
+| Codex / Cursor / Gemini | Remove the skill: `npx skills remove reolink-cli`, or delete `~/.agents/skills/reolink-cli` |
 | Copilot | Delete `.github/copilot-instructions.md` in each workspace that registered the skill |
-| Cursor / Gemini | Disable / remove in the host IDE's plugin settings |
 
 ## Part 5 — Report installed versions
 
@@ -273,7 +270,6 @@ When the AI needs to read documentation deeper than this file, look at these loc
 | Canonical skill reference | `skills/reolink-cli/SKILL.md` |
 | Per-topic recipe files | `skills/reolink-cli/references/` |
 | Slash command definitions | `commands/` |
-| Gemini-specific context | `GEMINI.md` |
 ---
 
 ## Part 7 — Universal Agent Protocol & Goal Execution
