@@ -95,7 +95,7 @@ If you see `gateway connect failed: Connection refused`, the gateway is not runn
 reolink-cli init
 ```
 
-Creates `~/.config/reolink-cli/config.toml` and `aliases.toml` with secure permissions (0600). Skip if already done.
+Creates `config.toml` and `aliases.toml` in the CLI config dir (`reolink-cli doctor` prints it) with secure permissions (0600). Skip if already done.
 
 ### Add a camera
 
@@ -138,7 +138,7 @@ Once the plugin is installed in **Claude Code**, these seven deterministic comma
 | `/reolink-cli:features` | what the CLI can do + example prompt phrasebook |
 | `/reolink-cli:scan` | UDP-broadcast discover on local subnet |
 | `/reolink-cli:devices` | list registered aliases |
-| `/reolink-cli:cache-clean` | preview-then-delete artifacts in `~/.cache/reolink-cli/` (dry-run first; asks before `--apply`) |
+| `/reolink-cli:cache-clean` | preview-then-delete artifacts in the CLI cache dir (`doctor` prints it; dry-run first; asks before `--apply`) |
 | `/reolink-cli:update` | `reolink-cli self-update` — checks GitHub, replaces both binaries in place, no-op if current |
 | `/reolink-cli:uninstall` | remove binaries (pass `purge` to also wipe user data) |
 

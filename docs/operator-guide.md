@@ -198,6 +198,8 @@ integrations call (`POST /api`, `/api/events`, `/api/snapshot`,
 `/api/vod/download`, …). This build has **no web dashboard** — `GET /` answers
 404. Binding beyond loopback exposes device control to your network; prefer the
 loopback default unless a remote integration needs the API.
+For token-based login and a PowerShell password-change example, see the
+[Gateway HTTP API reference](../skills/reolink-cli/references/gateway-http.md).
 
 `127.0.0.1:9000` is the **gateway address on the computer**. It is different
 from the camera address such as `192.0.2.10:9000`; the same port number is not a
@@ -792,6 +794,11 @@ different axes. Confirm views with `info`. Non-zero `--view` is not supported by
 `hub add` and `hub remove` change real device bindings. `device add`,
 `device remove`, and `device expand` manage the local registry only.
 
+For RLN36, the documented workflow is to [add the camera on the recorder's
+monitor](https://support.reolink.com/articles/12740253069081-How-to-Connect-and-Add-Cameras-to-RLN36/)
+and then use `device expand` to register the occupied channels. Support for
+`hub add` on RLN36 firmware has not been verified.
+
 Use a registered **parent Hub** with a reachable LAN address and compatible
 firmware. Keep the parent alias; a child alias from `device expand` is rejected.
 A gateway is required. Before changing a binding, inspect the channel map with
@@ -799,10 +806,28 @@ A gateway is required. Before changing a binding, inspect the channel map with
 `--channel N` (0 through 63). Use a free channel for an addition. Channel 0 is a
 valid child channel. The selected number does not select the Hub itself.
 
-To add a camera that has its own LAN address:
+Addressing depends on the parent and the child type:
+
+- **NVR (RLN series) powered camera:** same-LAN `--device-host` (TCP to
+  `ip:port`, usually 9000). UID-only add commonly fails with `406`.
+- **Home Hub powered camera:** pass **both** `--device-host` and `--device-uid`
+  (IP bind that also carries the UID). Host-only is rejected (`400`); UID-only
+  uses UID-local pairing and fails for ordinary powered cameras (`406`).
+- **Home Hub battery / uninitialized:** `--device-uid` alone (UID-local).
+
+`--channel N` selects which parent channel to operate on for CLI routing, but
+firmware assigns the first free channel on add; the success JSON reports that
+assigned id in `data.channel` (and the requested value in
+`data.requestedChannel`).
+
+To add a powered camera by LAN address (NVR, or Hub with UID):
 
 ```bash
+# NVR / ordinary IP add
 reolink-cli --camera home-hub --channel 0 hub add --device-host 192.0.2.30:9000
+# Home Hub powered camera (uid + ip required)
+reolink-cli --camera home-hub --channel 0 hub add \
+  --device-host 192.0.2.30:9000 --device-uid EXAMPLECHILD001
 ```
 
 This securely prompts for the **child camera's current password**. The Hub
@@ -811,7 +836,8 @@ separate from the global `--user` used to log in to the Hub. A bare IPv4 address
 uses port 9000. If the camera has a factory-default empty password, pass
 `--device-empty-password` explicitly.
 
-Alternatively, send the child's UID to the Hub for pairing:
+Alternatively, send the child's UID alone for UID-local pairing (battery /
+uninitialized children on Home Hub):
 
 ```bash
 reolink-cli --camera home-hub --channel 0 hub add --device-uid EXAMPLECHILD001
@@ -819,7 +845,9 @@ reolink-cli --camera home-hub --channel 0 hub add --device-uid EXAMPLECHILD001
 
 Replace the example with the actual child UID. The Hub performs pairing; it
 must be able to reach the child, and the child must be in a state that allows
-pairing. These commands do not reset a camera. After a successful addition,
+pairing. If UID-only fails on a powered camera, retry with `--device-host` and
+`--device-uid` together. These commands do not
+reset a camera. After a successful addition,
 inspect the channels and register aliases for newly responding children:
 
 ```bash
@@ -861,12 +889,15 @@ to 120 seconds for the gateway response, including connection and login. They
 never retry a management request automatically. A timeout or lost connection
 means the outcome is unknown: inspect Hub channels before deciding whether to
 try again. Error `401` means the child credentials were rejected; check the
-reported remaining attempts. `406` means the Hub could not connect to the
-child; `411` means unsupported child firmware; `412` means pairing failed;
-`413`/`414`/`415` mean channel/device/powered-camera limits; `405` means the Hub
-firmware does not support the operation. Model and firmware compatibility must
-be verified on the target hardware. ONVIF pairing and channel exchange are not
-exposed by these commands.
+reported remaining attempts. `406` means the parent could not reach the child
+(TCP for `--device-host`, UID-local for UID-only)—on NVR use same-LAN
+`--device-host` for powered cameras. `400` covers rejected params, unreachable
+child IP/timeout, or Home Hub IP add missing `--device-uid`. `411` means
+unsupported child firmware; `412` means pairing failed; `413`/`414`/`415` mean
+channel/device/powered-camera limits; `405` means the Hub firmware does not
+support the operation. Model and firmware compatibility must be verified on the
+target hardware. ONVIF pairing and channel exchange are not exposed by these
+commands.
 
 ### Hub scene modes
 

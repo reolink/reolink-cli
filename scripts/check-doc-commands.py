@@ -74,11 +74,28 @@ def commands_in(path: Path):
     produced four findings, all of them the checker misreading English.
     """
     fenced = False
+    pending = None  # (first line number, text) while a shell line ends in "\"
     for lineno, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
         if line.lstrip().startswith("```"):
             fenced = not fenced
+            pending = None
             continue
         if not fenced:
+            continue
+        stripped = line.strip()
+        # A slash command is not a shell command. `/plugin install
+        # reolink-cli --marketplace …` used to be read as a CLI invocation and
+        # reported --marketplace as a defect.
+        if stripped.startswith("/"):
+            pending = None
+            continue
+        if pending is not None:
+            start, text = pending
+            line = text + " " + stripped
+            lineno = start
+            pending = None
+        if line.rstrip().endswith("\\"):
+            pending = (lineno, line.rstrip()[:-1].rstrip())
             continue
         # The command name must stand alone: `plugins/reolink-cli` and
         # `claude --plugin-dir …/reolink-cli` merely mention it, and treating

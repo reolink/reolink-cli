@@ -226,7 +226,7 @@ without one of the clears above.
 ```
 storage status returns items:[] OR mounted:false
 ├── Empty items[] (no SD slot reported)?
-│     └── Some IPCs have no slot — confirm with physical model check.
+│     └── Some IPCs have no slot — check `info` → `model`; if it has none, storage is not applicable.
 ├── `mounted: false, formatted: false`?
 │     └── Card inserted but uninitialized. Agent MUST NOT format —
 │         tell user to format via Reolink mobile app (this skill is
@@ -254,7 +254,7 @@ events monitor run returns "another daemon (pid N) appears to be running..."
 │     reolink-cli events monitor history --last 20   (recent fires)
 │     kill <pid>                           (graceful SIGTERM)
 └── NO, stale pidfile → reclaim:
-      rm ~/.local/state/reolink-cli/monitor.pid
+      rm <state-dir>/monitor.pid   # `doctor` prints it; Linux ~/.local/state/reolink-cli/
       reolink-cli events monitor run ...
 ```
 
@@ -267,7 +267,7 @@ events monitor run returns "another daemon (pid N) appears to be running..."
 ### `events monitor` — rule file edits not taking effect
 
 ```
-edited ~/.config/reolink-cli/monitor-rules.toml, daemon still runs old rules
+edited monitor-rules.toml in the CLI's config dir, daemon still runs old rules
 ├── Daemon reloads on SIGHUP, not on file save.
 ├── Send SIGHUP → `reolink-cli events monitor reload`
 │     ✓ cursor/debounce state preserved; settings.hook_timeout re-applied;

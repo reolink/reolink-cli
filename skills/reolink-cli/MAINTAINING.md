@@ -5,12 +5,12 @@ structure looks the way it does, and what to run when you change it.
 
 ## Invariants (don't break these silently)
 
-1. **SKILL.md stays under ~250 lines.** It loads into context on every
-   skill invocation. Big tables (command reference signatures, intent
-   disambiguation, error recovery, side-effects, gotchas) are load-
-   bearing; verbose prose is not. If you're adding a table column or a
-   flag description that is only useful when the agent drills into a
-   specific command, put it in `references/<topic>.md` instead.
+1. **SKILL.md stays under 250 lines — CI enforces it.** It loads into context
+   on every skill invocation. `scripts/check-skill-drift.sh` fails above the
+   cap. Intent disambiguation, error recovery, side-effects and gotchas stay
+   in SKILL.md; command signatures live in `references/commands.md`, and any
+   flag description useful only for one command belongs in
+   `references/<topic>.md`. (0.24.1 re-split: 400 → 249 lines, 63 KB → 36 KB.)
 2. **Every command mentioned in SKILL.md must exist in the CLI.** CI
    enforces this via `scripts/check-skill-drift.sh`. A skill that
    advertises a removed command is worse than a skill that stays quiet
@@ -28,11 +28,15 @@ structure looks the way it does, and what to run when you change it.
 
 ## Why the structure looks like this
 
-- **199-line SKILL.md, 9 topic files under `references/`:** started from
-  a 321-line SKILL.md + 552-line monolithic `command-recipes.md`.
-  The monolith forced every task — even a simple `ptz move` — to drag
-  16k tokens of recipe into context. Topic-splitting cuts that to
-  ~1k tokens per task. Benchmark eval-2 load dropped from 2 files to 1.
+- **249-line SKILL.md, 20 topic files under `references/`:** started from
+  a 321-line SKILL.md + 552-line monolithic `command-recipes.md`. The
+  monolith forced every task — even a simple `ptz move` — to drag 16k
+  tokens of recipe into context; topic-splitting cut that to ~1k tokens
+  per task. By 0.24.1 the entry point had regrown to 400 lines / 63 KB
+  (~16k tokens); the re-split moved the command reference to
+  `references/commands.md` and the container, MCP, file-location and
+  apply-recipe blocks to their topic files — 400 → 249 lines, 63 → 36 KB.
+  `check-skill-drift.sh` now fails above 250 lines.
 - **`references/index.md` is rarely read in practice.** The routing
   table in SKILL.md itself is usually enough. index.md is a safety net
   for agents that didn't load SKILL.md first; don't let it grow.
@@ -95,7 +99,7 @@ Create `iteration-N/eval-M/eval_metadata.json`:
 {
   "eval_id": M,
   "eval_name": "kebab-case-name",
-  "prompt": "<the user request verbatim, Chinese or English>",
+  "prompt": "<the user request verbatim>",
   "assertions": [
     {"text": "snake_case_id", "description": "What literally satisfies this in the run log"},
     ... five total

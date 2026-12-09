@@ -41,7 +41,9 @@ does not authorize changing the camera's own cloud or notification settings.
 The CLI stores configuration and encrypted credentials under
 `~/.config/reolink-cli/`, runtime state and history under
 `~/.local/state/reolink-cli/`, and disposable media under
-`~/.cache/reolink-cli/`, unless you choose other paths. These local files remain
+`~/.cache/reolink-cli/`, unless you choose other paths (Linux paths shown;
+macOS uses `~/Library/Application Support/reolink-cli/` and
+`~/Library/Caches/reolink-cli/` — see [File locations](setup.md#file-locations)). These local files remain
 until removed or cleaned by the operator; this plugin adds no retention timer.
 Container deployments store the equivalent directories under `/data/config/`, `/data/state/`, and `/data/cache/` in the selected Docker volume on its host (which may be a NAS). Back up the registry together with its adjacent key. Copying media to a desktop creates another copy with its own retention. Camera-side recordings follow the device's settings. AI conversation, uploaded
 media, and integration retention follow the respective provider's controls.

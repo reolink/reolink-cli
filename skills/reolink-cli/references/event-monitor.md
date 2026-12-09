@@ -8,17 +8,20 @@ Declarative "when X happens, do Y" automation that replaces ad-hoc shell watcher
 
 ## Scope
 
-- **Input trigger**: gateway ring events (`people` / `vehicle` / `motion` / `dog_cat` / etc.)
+- **Input trigger**: gateway ring events (`people` / `vehicle` / `motion` / `dog_cat` / `face` / `visitor` / `package` / `cry`)
 - **Actions**: `snapshot`, `audio_talk`, `light_spotlight`, `ptz_goto`, `exec` (shell), `log`
 - **State**: per-rule debounce + cursor persisted to `~/.local/state/reolink-cli/monitor-state.json` (atomic `.tmp`+rename); restart resumes without replaying or skipping events
 - **History**: every rule fire appended as JSONL to `~/.local/state/reolink-cli/monitor-history.jsonl`; trimmed to `history_max_entries` at startup
 - **Control**: pidfile at `~/.local/state/reolink-cli/monitor.pid` (refuses to double-start); SIGTERM / Ctrl-C drains cleanly; SIGHUP (or `events monitor reload`) re-reads the TOML without dropping the cursor
 
+Paths in this file use the Linux form; macOS and Windows differ — see
+[File locations](setup.md#file-locations).
+
 ## Rules
 
 - **Must** run `events monitor check` before `run` to validate the TOML.
 - **Must** debounce rules that can fire rapidly (walking back and forth → multiple `people MD` → debounce ≥10s).
-- **Forbidden** putting secrets in rule strings — the TOML is stored in plaintext under `~/.config/reolink-cli/`.
+- **Forbidden** putting secrets in rule strings — the TOML is stored in plaintext in the CLI's config dir.
 - **Forbidden** long-running (`>30s`) `exec` commands — hard timeout will kill them. Use detached spawn inside the hook if needed.
 - **Must** use `{device}` / `{iso}` placeholders for path templates that may collide across devices or times.
 
@@ -28,7 +31,7 @@ Declarative "when X happens, do Y" automation that replaces ad-hoc shell watcher
 
 ```bash
 reolink-cli events monitor init
-# → ~/.config/reolink-cli/monitor-rules.toml  (2400 B, commented)
+# → the CLI's config dir (Linux `~/.config/reolink-cli/`; `doctor` prints it)
 ```
 
 Flags: `--file PATH` to write elsewhere, `--force` to overwrite.
@@ -215,7 +218,7 @@ The monitor `mkdir -p`'s the parent directory automatically (as of v0.2.8), so `
 - **Permission** — write failure on `/etc`, `/var` without sudo.
 - **Invalid template** — a stray placeholder like `{unknown}` stays literal in the path.
 
-Recommended parent: `~/.cache/reolink-cli/` (XDG cache, always writable by the user, easy to purge with `rm -rf`).
+Recommended parent: the CLI's cache dir (`doctor` prints it; Linux `~/.cache/reolink-cli/`) — always writable by the user, easy to purge with `rm -rf`.
 
 ## Related
 

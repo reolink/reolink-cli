@@ -65,3 +65,22 @@ native `setup --uninstall`, or `gateway stop` from an agent to manage the image.
 Before any purge, identify the exact volume and obtain the user's explicit
 authorization. Physical actions and device mutations retain the main skill's
 normal confirmation requirements.
+
+## Container workflow (skill entry-point notes)
+
+**Container deployments:** use the Docker-backed `reolink-cli` entry on PATH
+when installed. Otherwise, when `REOLINK_CONTAINER` is selected, run every CLI
+invocation through the packaged `scripts/run-cli.sh` (`run-cli.cmd` on Windows).
+`REOLINK_DOCKER_CONTEXT` optionally selects a NAS context. MCP and piped calls
+forward stdin without a TTY; interactive Unix terminals support password prompts.
+Keep configuration and credentials in the container. Do not start another gateway
+or use native update/uninstall steps. Save media under `/data/cache/reolink-cli/`, then retrieve only the
+authorized file with `docker cp`; a container path is not readable by a desktop
+image tool. For MCP, the installed desktop entry supports the existing
+`reolink-cli mcp-server` command. Without it, configure
+`docker exec -i CONTAINER reolink-cli mcp-server` instead of the native entry.
+Use a known camera IP if bridge networking prevents broadcast discovery.
+
+When the agent itself runs in a separate container (including OpenClaw), read
+`references/containers.md` first. Use the supplied CLI image layer, shared media
+paths and `REOLINK_GATEWAY_ADDR`; the host Docker launcher is for host execution.
