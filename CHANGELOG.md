@@ -4,6 +4,25 @@ All notable changes to the public `reolink-cli` distribution are documented here
 This is the customer-facing release history; it tracks the LAN-only (external)
 builds published as GitHub Releases.
 
+## [0.24.2] - 2026-12-09
+
+### Fixed
+
+- `hub add` accepts `--device-host` and `--device-uid` together. Home Hub powered
+  cameras need both; NVR powered cameras use same-LAN `--device-host`; UID-only
+  remains for UID-local / battery pairing. Success JSON reports the
+  firmware-assigned channel.
+- `users add` / `users passwd --password-stdin` no longer read an empty password
+  when `REOLINK_PASSWORD` supplies the connection password. The new-account
+  password flags are separate from the connection password.
+- Gateway HTTP reference documents the PowerShell `auth.login` +
+  `users.password` flow for `POST /api`.
+
+### Changed
+
+- Install/cache path docs and skill entry points follow the resolved platform
+  directories; release gates keep versions and documented commands in sync.
+
 ## [0.24.1] - 2026-12-01
 
 ### Changed

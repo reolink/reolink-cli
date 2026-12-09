@@ -107,10 +107,10 @@ before the package is read or sent.
 - **Match the package to the device.** Run `info` first and confirm the package's `model` (device_type) AND `hardware_version` (hw_ver) both match the device. Flashing another model's firmware is the classic way to brick. (A package's `.json` / `descriptor.json` sidecars carry `device_type` / `hw_ver`.)
 - **For a Hub/NVR child, check `info` → `channel.device`.** The top-level model and firmware describe the parent. Use the same child alias or `--channel N` for the pre-upgrade check, the upgrade, and the post-reboot check.
 - **The GATEWAY reads the file, not the CLI.** `<path>` must be readable on the gateway host (normally the same machine as the CLI). For a remote gateway, copy the `.paks` there first — 40 MB+ packages can't ride in-band (4 MiB frame cap), which is why it is a local path.
-- **Do NOT power off** during the upload or the subsequent flash + reboot (several minutes). The device flashes only *after* receiving the complete file, so interrupting the upload is non-destructive; the dangerous window is after the final chunk.
+- **Do NOT power off** during the upload or the subsequent flash + reboot (typically 1–3 min; the upgrade I/O timeout is 300 s). The device flashes only *after* receiving the complete file, so interrupting the upload is non-destructive; the dangerous window is after the final chunk.
 
 Transfer pacing auto-selects from `capabilities.upgrade` (bit1 = speed-control): supported → sliding window (`transferMode:"windowed"`, ~10 chunks in flight, faster on high-latency connections); otherwise stop-and-wait. The response reports `bytesSent`, `transferMode`, `window`, `rebooting`.
 
-**Verify after:** the device reboots into the new build. Re-query `info` once it is back (30 s – several min) and confirm `firmware` changed to the target build; for a Hub/NVR child, check the firmware in `channel.device`.
+**Verify after:** the device reboots into the new build. Re-query `info` once it is back (poll every 15 s; allow up to 5 min) and confirm `firmware` changed to the target build; for a Hub/NVR child, check the firmware in `channel.device`.
 
 Standalone "factory reset" (without a firmware flash) is NOT in the CLI — for that, ask the user to use the Reolink mobile app.

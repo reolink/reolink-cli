@@ -22,7 +22,7 @@ Product recipe: on person/vehicle detection, play a dynamic voice line from the 
 
 The `audio.talk` path no longer shares a TCP with the pooled session. Each clip gets a dedicated login that skips cmd 192 (alarm subscribe), which previously collided with cmd 201 (talk open) on E1 Outdoor fw v3.1.0.5714. On a transient busy answer the CLI auto-retries once with a 3s + 5s backoff after the gateway evicts the pooled session.
 
-**You should almost never see a busy error surface.** When it does, the cause is usually *another* client holding the device-side talk slot — not a bug in this CLI:
+**A busy error should now be rare.** When it does, the cause is usually *another* client holding the device-side talk slot — not a bug in this CLI:
 
 1. **Stale gateway process on a different port.** `pgrep -fa reolink-gateway` — if two are running, the older one may still have an `ESTABLISHED` TCP to the camera. `kill` it and retry.
 2. **Reolink app / browser / second CLI** has talkback open. Close them.
@@ -67,7 +67,7 @@ the implementation; real-device speaker/microphone quality still needs testing.
 ### V1 voice alert
 
 ```bash
-# One-time setup: XDG cache dir for disposable audio artifacts.
+# One-time setup: CLI cache dir for disposable audio artifacts (Linux path shown).
 mkdir -p ~/.cache/reolink-cli/audio
 
 # Generate voice clip (macOS — English)
@@ -76,7 +76,7 @@ say -v "Samantha" "Please step back, this area is being monitored." \
 ffmpeg -y -i ~/.cache/reolink-cli/audio/alert.aiff -f s16le -ar 16000 -ac 1 \
   ~/.cache/reolink-cli/audio/alert.pcm
 
-# Chinese variant: substitute -v "Ting-Ting" and a Chinese string —
+# Localized variant: substitute -v <voice> and a localized string —
 # `say` ships with multilingual voices on macOS.
 
 # Push to camera speaker
@@ -88,7 +88,7 @@ say -v "Samantha" "Please step back" -o - --data-format=LEI16@16000 | \
   reolink-cli --camera front-door --gateway-addr 127.0.0.1:9000 audio talk --stdin
 ```
 
-**Why `~/.cache/reolink-cli/audio/`**: standard XDG cache dir. Always writable by the user; safe to delete any time. Pair with snapshot output in `~/.cache/reolink-cli/snapshots/` for a single parent purge target: `rm -rf ~/.cache/reolink-cli`.
+**Why the cache dir**: it is always writable by the user and safe to delete any time. On macOS use `~/Library/Caches/reolink-cli/audio/`, on Windows `%LOCALAPPDATA%\reolink-cli\audio\`. Pair it with snapshot output under the same parent for a single purge target: `rm -rf` the cache dir.
 
 Response shape:
 ```json

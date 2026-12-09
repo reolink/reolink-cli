@@ -36,6 +36,10 @@ reolink-cli --camera front-door snapshot -o ~/.cache/reolink-cli/snapshots/snap.
 reolink-cli --camera front-door snapshot --stream sub > ~/.cache/reolink-cli/snapshots/snap.jpg
 ```
 
+Linux paths shown; on macOS use `~/Library/Caches/reolink-cli/snapshots/`, on
+Windows `%LOCALAPPDATA%\reolink-cli\snapshots\` — see
+[File locations](setup.md#file-locations).
+
 ## Stream URLs (integration helper)
 
 For Frigate / Home Assistant / go2rtc / VLC / OBS — anything that pulls RTSP / RTMP / HTTP-FLV directly from the camera. This does **not** start a stream; it just composes the URL strings. The command probes `network` config on the device for real ports + their enable flags so the URLs match the device's actual config.
@@ -43,7 +47,7 @@ For Frigate / Home Assistant / go2rtc / VLC / OBS — anything that pulls RTSP /
 ```bash
 # Default — one RTSP main URL (90% of integrations)
 reolink-cli --camera front-door stream url
-# data.channels[0].streams = [ { protocol:"rtsp", stream:"main", url:"rtsp://192.168.1.10:554/Preview_01_main", port:554, available:true } ]
+# data.channels[0].streams = [ { protocol:"rtsp", stream:"main", url:"rtsp://192.0.2.10:554/Preview_01_main", port:554, available:true } ]
 
 # Full matrix: 3 protocols × 2 substreams for HA
 reolink-cli --camera front-door stream url --kind rtsp,rtmp,flv --stream main,sub
@@ -72,8 +76,8 @@ reolink-cli --tag outdoor stream url --kind rtsp --stream main
 **`available: false` field** — the URL is correct but the device has that protocol's port **disabled** in its own network config. Tell the user: open Reolink app → Settings → Advanced → Port to enable. Don't "fix" by forcing the default port — it will just fail differently.
 
 **Credential handling:**
-- Default (no flag): URL has no credentials (`rtsp://192.168.1.10:554/...`); output includes `data.user` and `data.with_auth: false`, but no password. Device addresses and usernames can still identify a private installation; redact them before sharing outside the task.
-- `--with-auth`: embeds `user:password@` into the URL, percent-encoded. If needed for VLC, have the user run this locally and keep the result out of AI tool output, chat, logs, Slack, and GitHub issues. Percent encoding does not hide the password.
+- Default (no flag): URL has no credentials (`rtsp://192.0.2.10:554/...`); output includes `data.user` and `data.with_auth: false`, but no password. Device addresses and usernames can still identify a private installation; redact them before sharing outside the task.
+- `--with-auth`: embeds `user:password@` into the URL, percent-encoded. Use only when the player needs credentials inline (for example VLC with no saved credentials); have the user run this locally and keep the result out of AI tool output, chat, logs, Slack, and GitHub issues. Percent encoding does not hide the password.
 
 **Behind the scenes:** one gateway call — `get network` for ports. Gateway **must** be running (same as `info` / `config get`). For NVR/Hub multi-channel fan-out, use `device expand` (see `setup.md`) first — each channel becomes its own camera, then `--tag <nvr-name>` naturally fans out.
 

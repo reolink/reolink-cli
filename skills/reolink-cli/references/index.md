@@ -18,7 +18,9 @@ Load the file matching your task — don't read all of them.
 | [`event-monitor.md`](event-monitor.md) | `events monitor` rule engine — declarative "on X do Y" automation (`events monitor init/check/run`), replaces shell watcher scripts |
 | [`voice-alert.md`](voice-alert.md) | Detection → TTS → camera speaker (`audio talk`). Dynamic voice alerts on person/vehicle events via cmd 201/202 talkback |
 | [`admin.md`](admin.md) | Device user accounts (`users …`), `system reboot`, `system upgrade` (firmware flash) |
-| [`gateway-http.md`](gateway-http.md) | Driving the gateway's `POST /api` from curl / a non-CLI client |
+| [`commands.md`](commands.md) | Per-command signatures and caveats — the command reference moved out of SKILL.md |
+| [`containers.md`](containers.md) | Container / remote-gateway deployments, Docker launcher, `REOLINK_CONTAINER`, agent-in-container notes |
+| [`gateway-http.md`](gateway-http.md) | Driving the gateway's `POST /api` from curl / a non-CLI client; MCP server wiring |
 | [`troubleshooting.md`](troubleshooting.md) | Something failed and you need to diagnose; user phrased a request ambiguously and you need the full intent-map |
 
 Each topic file is self-contained with copy-pasteable examples. Safety conventions (credential handling, "ping → login → read → write → verify" flow) are in the parent `SKILL.md` — don't duplicate them here.

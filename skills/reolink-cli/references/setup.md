@@ -76,7 +76,7 @@ For a separate request to check a known target:
 ```bash
 
 # Probe a known target, no login
-reolink-cli --host 192.168.1.43 --user admin ping       # REOLINK_PASSWORD env
+reolink-cli --host 192.0.2.43 --user admin ping       # REOLINK_PASSWORD env
 reolink-cli --uid 952700EXAMPLE001 --user admin ping
 ```
 
@@ -121,9 +121,9 @@ machines as a fault — compare the per-device fields instead.
 **When `discover` returns empty:**
 Report “no devices answered this scan”, not “there are no cameras”. Inspect
 `diagnostics` and `warnings`: failed probes differ from successful empty scans.
-A single longer read-only scan (for example `--timeout-secs 5`) is reasonable
-when an expected device may have missed a probe; avoid repeated scans without
-new evidence. Sleeping cameras and other broadcast domains may not answer.
+When an expected device may have missed a probe, retry once with a longer
+read-only scan (`--timeout-secs 5`); do not run a third scan without new
+evidence. Sleeping cameras and other broadcast domains may not answer.
 Saved entries from `device list` remain unverified until separately checked.
 Do not initialize config, import devices, or start a login sweep to fill an empty list.
 
@@ -137,8 +137,8 @@ reolink-cli --camera front-door device resolve
 reolink-cli --tag outdoor device resolve
 
 # Add (prompts for password interactively — do NOT pass --password on argv)
-reolink-cli device add front-door --host 192.168.1.43 --user admin --tags outdoor,entrance
-reolink-cli device add "front door" --host 192.168.1.41 --user admin --password-stdin
+reolink-cli device add front-door --host 192.0.2.43 --user admin --tags outdoor,entrance
+reolink-cli device add "front door" --host 192.0.2.41 --user admin --password-stdin
 ```
 
 A name with a space needs quotes, like any shell argument — without them the
@@ -166,7 +166,7 @@ RLN-series NVRs multiplex N sub-cameras behind one `host:9000` endpoint, address
 
 ```bash
 # 1. Register the NVR itself (one entry, treats it as a single device)
-reolink-cli device add nvr-lobby --host 192.168.1.50:9000 --user admin
+reolink-cli device add nvr-lobby --host 192.0.2.50:9000 --user admin
 
 # 2. Expand — probes channelNum via GetSupport, registers N children
 reolink-cli --gateway-addr 127.0.0.1:9000 device expand nvr-lobby
@@ -197,9 +197,12 @@ never an expanded child or batch selector. Confirm intent and inspect Hub
 channels via `info` before a change; use a free channel for an addition.
 
 ```bash
-# Prompt securely for the child's current password, separate from Hub credentials.
+# NVR powered camera / ordinary IP add (same LAN).
 reolink-cli --camera home-hub --channel 0 hub add --device-host 192.0.2.30:9000
-# Or send the child's UID to the Hub for pairing.
+# Home Hub powered camera: uid + ip together (proto=0).
+reolink-cli --camera home-hub --channel 0 hub add \
+  --device-host 192.0.2.30:9000 --device-uid EXAMPLECHILD001
+# Home Hub battery / uninitialized: UID-only (UID-local).
 reolink-cli --camera home-hub --channel 0 hub add --device-uid EXAMPLECHILD001
 # Inspect channels, then register local aliases for new children.
 reolink-cli --camera home-hub info
@@ -208,6 +211,10 @@ reolink-cli device expand home-hub --yes
 reolink-cli --camera home-hub --channel 0 hub remove
 ```
 
+`--device-host` and `--device-uid` may be combined. NVR powered cameras use
+same-LAN `--device-host`; Home Hub powered cameras need both; UID-only is for
+UID-local (battery). Firmware assigns the free channel — success JSON
+`data.channel` is the assigned id, `data.requestedChannel` is what was asked.
 `--device-user` and `--restore-user` default to `admin`. Global credentials are
 for the Hub. `--device-empty-password` explicitly permits a factory-default
 empty child password on add. In scripts, keep Hub credentials in the parent
@@ -223,10 +230,12 @@ delete local aliases. Remove stale aliases only after checking device state.
 A management operation may wait 64s; the CLI waits up to 120s for its gateway
 response. There are no automatic mutation retries. A timeout or disconnect means
 unknown outcome: inspect channels before another attempt. Device errors identify
-child password rejection (401, with attempt counters when supplied), connection
-failure (406), unsupported firmware (411), pairing failure (412), channel/device/
-powered-camera capacity (413/414/415), or unsupported command (405). Verify
-model and firmware compatibility on actual hardware.
+child password rejection (401, with attempt counters when supplied), reachability
+failure (406 — TCP for host, UID-local for UID-only; NVR powered cams need
+same-LAN host), rejected params / unreachable IP / Home Hub missing UID (400), unsupported firmware (411),
+pairing failure (412), channel/device/powered-camera capacity (413/414/415), or
+unsupported command (405). Verify model and firmware compatibility on actual
+hardware.
 
 ## Identity
 
@@ -348,14 +357,14 @@ instead of pretending the user cancelled.
 To persist the mode on a camera alias, register it with `--auth cloud`:
 
 ```bash
-reolink-cli device add doorbell --uid DEVICE_UID --host 192.168.1.100:9000 --auth cloud
+reolink-cli device add doorbell --uid DEVICE_UID --host 192.0.2.100:9000 --auth cloud
 reolink-cli --camera doorbell info
 ```
 
 Use a current local gateway (or a loopback SSH tunnel), then:
 
 ```bash
-reolink-cli --cloud --uid DEVICE_UID --host 192.168.1.100:9000 info
+reolink-cli --cloud --uid DEVICE_UID --host 192.0.2.100:9000 info
 ```
 
 For a non-alias direct command, select a non-default account with
@@ -370,3 +379,56 @@ persist the new token without another TOTP prompt. Older sessions without a
 refresh token, or sessions whose refresh token is rejected, require repeating
 `login --cloud --account EMAIL`; this replaces the saved session for the
 selected profile. Existing device/gateway sessions expire separately.
+
+## Uninstall
+
+```bash
+reolink-cli setup --uninstall --purge --no-interactive
+```
+
+**Confirm with the user first — `--purge` deletes the camera registry and cannot be undone.**
+
+- Without a terminal on stdin — which is every command an agent launches — the uninstall refuses unless `--no-interactive` is present. That flag is the declaration that the deletion was intended; do not add it reflexively to make an error go away.
+- Removes binaries + config/cache/state + cross-agent skill dirs + the Claude Code plugin registry.
+- Drop `--purge` to keep config/cache/state (the alias list is preserved). There is no `--keep-config` flag.
+- Agent skill dirs are global (`~/.claude/skills/…`, `~/.agents/skills/…`) and are removed regardless of `REOLINK_PREFIX`; uninstalling one copy of a side-by-side install unlinks the skill for both.
+- If the customer still has the extracted tarball, `./uninstall.sh` there forwards to this same command. The uninstall flow only honours `--purge`, `--no-interactive` and `--prefix`.
+- `npx skills remove reolink-cli` is rarely needed — `reolink-cli setup --uninstall` already wipes the agent skill dirs.
+
+## Credentials and encryption
+
+Stored passwords are `RLENC1:…` (AES-256-GCM). The key lives in `credentials.key` **beside the file that holds the password**:
+
+- beside `aliases.toml` in every layout, including a registry redirected with `--cameras-file` / `REOLINK_CAMERAS_FILE`;
+- beside a redirected `config.toml` if a password lives there.
+
+Separate registry files therefore have separate keys. A plaintext config is converted automatically on first use.
+
+- Do **not** try to read a password out of `aliases.toml` — it is ciphertext, and there is no command that reveals it.
+- Backing up or moving a config means copying the file **and the `credentials.key` next to it** as a pair, from the same directory. With only one of them the passwords are unrecoverable and must be re-entered via `device update <camera> --password-stdin`.
+- If a command reports a password that "cannot be decrypted", the key file is missing or mismatched — that is not a wrong-password problem, so do not retry with guesses.
+- Installs from before 0.12.4 kept a single key in the default config directory; it is still read as a fallback until the next write moves it beside its file.
+
+## File locations
+
+The CLI computes these paths per OS. **Must** resolve them with
+`reolink-cli doctor` (it prints the config, cache and state directories) instead
+of assuming a layout.
+
+| Category | Linux | macOS | Windows |
+|---|---|---|---|
+| Config (CLI, aliases, monitor rules) | `~/.config/reolink-cli/` | `~/Library/Application Support/reolink-cli/` | `%APPDATA%\reolink-cli\` |
+| State (pidfile, cursor, debounce, history) | `~/.local/state/reolink-cli/` | `~/Library/Application Support/reolink-cli/state/` | `%LOCALAPPDATA%\reolink-cli\state\` |
+| Cache (snapshots, PCM clips, captures, VOD, logs) | `~/.cache/reolink-cli/` | `~/Library/Caches/reolink-cli/` | `%LOCALAPPDATA%\reolink-cli\` |
+
+Config and state are written by the CLI/daemon (`config.toml` and the registry
+are 0600); the cache is yours to manage and purge. Examples elsewhere in this
+skill use the Linux form — on macOS substitute
+`~/Library/Caches/reolink-cli/`, on Windows `%LOCALAPPDATA%\reolink-cli\`.
+**Forbidden** scattering artifacts across `/tmp/*.pcm`, `/var/reolink/...`,
+`/etc/reolink/...`.
+
+Claude Code plugin cache (not part of the CLI layout):
+`~/.claude/plugins/cache/reolink-cli/` — refreshed by `/plugin update`.
+
+events monitor expands `~/` in `path` and `pcm` fields and auto-`mkdir -p`'s the snapshot parent dir — safe to write rules with `~/.cache/reolink-cli/snapshots/{date}/...` without pre-creating anything. Bulk purge: `rm -rf ~/.cache/reolink-cli`.

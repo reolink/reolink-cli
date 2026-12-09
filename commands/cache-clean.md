@@ -7,7 +7,7 @@ Container mode: use the installed Docker-backed CLI entry on PATH. Otherwise, wh
 
 Clean old cache entries (snapshots, TTS PCM clips, etc.). The cache lives in the
 platform cache directory — `~/.cache/reolink-cli/` on Linux,
-`~/Library/Caches/reolink-cli/` on macOS, `%LOCALAPPDATA%\reolink-cli\cache\` on
+`~/Library/Caches/reolink-cli/` on macOS, `%LOCALAPPDATA%\reolink-cli\` on
 Windows. Run `reolink-cli cache status` to see the resolved path rather than
 assuming one.
 

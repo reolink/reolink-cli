@@ -55,7 +55,7 @@ Each item:
 {
   "timestamp": 1776765505,
   "channel": 0,
-  "device": "192.168.1.58:9000",
+  "device": "192.0.2.58:9000",
   "eventType": "motion",
   "data": { "status": "MD", "aiType": "people", "aiTypes": ["people"] }
 }

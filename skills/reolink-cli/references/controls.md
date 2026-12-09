@@ -69,7 +69,7 @@ reolink-cli --camera front-door osd set --no-datetime
 
 ## Audio
 
-`audio volume` is the master; `audio config.volume` is per-profile. When the user says "volume N" they usually mean master.
+`audio volume` is the master; `audio config.volume` is per-profile. A bare "volume N" means the master; use `audio config set --volume` only when the user names a profile.
 
 ```bash
 reolink-cli --camera front-door audio config get
@@ -80,6 +80,22 @@ reolink-cli --camera front-door audio mute                 # alarm-audio only
 reolink-cli --camera front-door audio unmute
 reolink-cli --camera front-door audio replies              # list quick-reply clips
 ```
+
+## Siren
+
+`audio siren play` (cmd 263) is the manual ring-down — the app's siren button. It is loud and audible outside the property; confirm before running. The device self-stops after `--duration` seconds, or use `audio siren stop`.
+
+```bash
+reolink-cli --camera front-door audio siren play --duration 10
+reolink-cli --camera front-door audio siren play --times 3 --wait   # stops explicitly, reports a receipt
+reolink-cli --camera front-door audio siren stop
+```
+
+- `--wait` holds for the duration, then stops explicitly and reports `stoppedAt` + `stopAcknowledged`. Use it when you must be able to say the siren stopped, not just that it started.
+- **A 400 from a battery camera behind a hub is not evidence about the hardware** — a sleeping child answers 400 exactly like an unimplemented command. The gateway retries (a camera idle >2 min needs ~3 attempts, ~1.6 s); `attempts` in the answer says which try got through. `info` → `channel.loginState` = `standby` explains a failure afterwards, but that field lags — it cannot pre-flight.
+- Never tell a user their camera lacks a feature on the strength of a 400. `capabilities` answers that. Same rule for `light spotlight`.
+- On one Home Hub 2 the siren was measured not to sound even when the command succeeds (`verified: false`). Never claim it sounded.
+- "Siren when motion is detected" is a different feature: `audio siren task` linkage. It is often 405 on newer models; a config-get refusal there does not disable manual `play`/`stop`.
 
 ## Privacy Masks
 
@@ -93,3 +109,15 @@ reolink-cli --camera front-door privacy mask set --disable
 ```
 
 Disabling removes masking — previously hidden regions go into recordings. Warn user.
+
+## Apply recipes
+
+**`apply` recipes are one-shot.** For "set X to Y" intents, the `*** apply` subcommand does get → compare → (skip if idempotent) → set → verify internally and returns `{before, after, changed, verified}`. **Forbidden** running `get → set → get` manually, and **forbidden** running a separate `get` after an `apply` — the verify is already inside.
+
+| Recipe | Replaces |
+|---|---|
+| `light ir apply --state auto\|on\|off` | manual ir get/set/get |
+| `image flip apply [--flip\|--no-flip] [--mirror\|--no-mirror]` | manual flip get/set/get |
+| `osd apply [--name] [--datetime] [--name-overlay]` | manual osd get/set/get |
+| `detect motion apply [--enable] [--sensitivity N]` | manual motion get/set/get |
+| `detect ai apply --type T [--sensitivity N]` | manual ai get/set/get |
