@@ -4,6 +4,29 @@ All notable changes to the public `reolink-cli` distribution are documented here
 This is the customer-facing release history; it tracks the LAN-only (external)
 builds published as GitHub Releases.
 
+## [0.24.3] - 2026-12-21
+
+Patch release: full-body stream decrypt, Bluetooth Wi-Fi setup, and NVR
+continuous-recording search.
+
+### Added
+
+- Decrypt full-body stream encryption (`bodyCipher`) on preview, playback,
+  download, and talk. Login advertises AES-128 CFB / CTR / CBC; frames that
+  carry `bodyCipher` and `bodyIv` are decrypted with the session key. Legacy
+  partial CFB (`encryptPos` / `encryptLen`) remains the fallback.
+- `preview capture` reports `mediaEncrypt`: session verdict (`bodyCipher` /
+  `encryptPos` / `none` / `mixed`), optional cipher, and per-kind packet
+  counts.
+- `wifi ble` hands Wi-Fi credentials to an unprovisioned camera over
+  Bluetooth LE on macOS and Windows. Pass the Wi-Fi secret with `--psk-stdin`.
+
+### Fixed
+
+- `vod search` / `vod download` return continuous (`sched`) recordings on NVRs
+  that treat an omitted record type as an empty filter. An untyped search now
+  requests the known record types (#139).
+
 ## [0.24.2] - 2026-12-09
 
 ### Fixed
