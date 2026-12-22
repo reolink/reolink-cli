@@ -29,7 +29,7 @@ def main():
             "image": args.image, "platform": "linux/" + image["Architecture"],
         }}}))
         compose = ["docker", "compose", "-p", "reolink-smoke-" + uuid.uuid4().hex[:10],
-                   "-f", str(root / "compose.yaml"), "-f", str(override)]
+                   "-f", str(root / "container/compose.yaml"), "-f", str(override)]
         container = ""
         wrapper = Path(scratch) / "bin/reolink-cli"
 
@@ -54,7 +54,7 @@ def main():
             container = run(compose + ["ps", "-q", "reolink"]).stdout.decode().strip()
             ready()
             name = run(["docker", "inspect", "--format", "{{.Name}}", container]).stdout.decode().strip().lstrip("/")
-            setup = [sys.executable, str(root / "scripts/setup-container-cli.py"),
+            setup = [sys.executable, str(root / "container/setup-container-cli.py"),
                      "--container", name, "--bin-dir", str(wrapper.parent)]
             run(setup + ["install"])
             assert "external" in cli("--version").decode()
@@ -74,7 +74,7 @@ def main():
                                "/data/config/reolink-cli/credentials.key"]).stdout
             assert permissions.splitlines() == [b"600", b"600"]
             if args.agent_image:
-                result = run([sys.executable, str(root / "scripts/check-agent-container.py"),
+                result = run([sys.executable, str(root / "container/check-agent-container.py"),
                               "--agent-image", args.agent_image, "--gateway-container", container])
                 print(result.stdout.decode(), end="")
             # Synthetic media proves file transfer without capturing private camera footage.

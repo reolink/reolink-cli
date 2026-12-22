@@ -3,7 +3,8 @@ services:
   reolink:
     image: ${REOLINK_IMAGE:-reolink-cli:${REOLINK_VERSION:-0.21.0}-external}
     build:
-      context: .
+      context: ..
+      dockerfile: container/Dockerfile
       args:
         REOLINK_VERSION: ${REOLINK_VERSION:-0.21.0}
         REOLINK_UID: ${REOLINK_UID:-10001}
