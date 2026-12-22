@@ -7,7 +7,7 @@ a container connection.
 ## Agent on the Docker host or desktop
 
 Use the Docker-backed `reolink-cli` entry installed by
-`scripts/setup-container-cli.py`, or the packaged launcher with
+`container/setup-container-cli.py`, or the packaged launcher with
 `REOLINK_CONTAINER` and optionally `REOLINK_DOCKER_CONTEXT` for a NAS.
 The CLI, registry and gateway live in the selected container. Run `features`,
 `device list`, `gateway status`, then `--camera ALIAS info` to check the real

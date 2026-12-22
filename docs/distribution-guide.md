@@ -1,6 +1,6 @@
 # Container deployment
 
-The root Dockerfile packages the published **external, LAN-only** Linux musl
+`container/Dockerfile` packages the published **external, LAN-only** Linux musl
 release for `amd64` or `arm64`. It downloads no source or internal SDK, verifies
 the archive against the checksum committed to the canonical public repository,
 checks the archive for non-public binary fingerprints, and retains the binary
@@ -36,22 +36,25 @@ a source build:
 
 ```bash
 REOLINK_IMAGE=ghcr.io/reolink/reolink-cli:0.21.0-external \
-  docker compose up -d --no-build --pull always
+  docker compose -f container/compose.yaml up -d --no-build --pull always
 ```
 
 `REOLINK_IMAGE` also accepts an approved private registry or mirror. Configure
 registry authentication through Docker, not camera credentials in Compose.
 Until publication is verified, use the local build below.
 
-From a checkout containing `Dockerfile` and `compose.yaml`:
+From a checkout containing `container/Dockerfile` and `container/compose.yaml`.
+Run these commands from the repository root. The build context stays the
+repository root, and `.dockerignore` stays there because Docker reads ignore
+rules from the build context:
 
 ```bash
-docker compose up -d --build
-docker compose ps
-docker compose exec reolink reolink-cli --version
-docker compose exec reolink reolink-cli discover
-docker compose exec reolink reolink-cli device add front-door --host 192.0.2.30 --user admin
-docker compose exec reolink reolink-cli --camera front-door info
+docker compose -f container/compose.yaml up -d --build
+docker compose -f container/compose.yaml ps
+docker compose -f container/compose.yaml exec reolink reolink-cli --version
+docker compose -f container/compose.yaml exec reolink reolink-cli discover
+docker compose -f container/compose.yaml exec reolink reolink-cli device add front-door --host 192.0.2.30 --user admin
+docker compose -f container/compose.yaml exec reolink reolink-cli --camera front-door info
 ```
 
 Replace the documentation address with the actual camera address. Enter the
@@ -67,8 +70,8 @@ volume. Existing host bind directories must be writable by that UID/GID.
 | `/data/cache/reolink-cli/` | Media, downloads, and logs |
 
 The named `reolink-data` volume survives container recreation and ordinary
-`docker compose down`. Removing that volume deletes the registry, its key, and
-saved media. Back it up before upgrades. To select another published version,
+`docker compose -f container/compose.yaml down`. Removing that volume deletes
+the registry, its key, and saved media. Back it up before upgrades. To select another published version,
 set `REOLINK_VERSION` when running Compose, then rebuild and recreate the service.
 
 ## Network modes
@@ -83,7 +86,7 @@ Each container's `127.0.0.1` refers to itself.
 For LAN broadcast discovery on a Linux host:
 
 ```bash
-docker compose -f compose.yaml -f compose.host.yaml up -d --build
+docker compose -f container/compose.yaml -f container/compose.host.yaml up -d --build
 ```
 
 This shares the host network and binds the gateway to `127.0.0.1:9000`. That
@@ -98,12 +101,12 @@ Python is only needed for setup/checks; the installed entry needs Docker alone.
 Run this from the checkout after starting the container:
 
 ```bash
-python3 scripts/setup-container-cli.py install
+python3 container/setup-container-cli.py install
 export PATH="$HOME/.local/reolink-container/bin:$PATH"
 reolink-cli --version
 reolink-cli device add front-door --host 192.0.2.30 --user admin
 reolink-cli --camera front-door info
-python3 scripts/setup-container-cli.py check --camera front-door
+python3 container/setup-container-cli.py check --camera front-door
 ```
 
 Use `python` instead of `python3` if that is your Windows Python 3 command. The
@@ -139,7 +142,7 @@ same entry on the desktop:
 
 ```bash
 docker context create reolink-nas --docker host=ssh://USER@NAS
-python3 scripts/setup-container-cli.py install --context reolink-nas
+python3 container/setup-container-cli.py install --context reolink-nas
 ```
 
 Replace `USER@NAS` with the real SSH account/address. The account needs Docker
@@ -222,7 +225,7 @@ Save snapshots and recordings under the persistent cache, then copy only the
 requested file to the desktop. Container paths are not host paths:
 
 ```bash
-docker compose exec reolink reolink-cli --camera front-door snapshot --file /data/cache/reolink-cli/snapshots/front-door.jpg
+docker compose -f container/compose.yaml exec reolink reolink-cli --camera front-door snapshot --file /data/cache/reolink-cli/snapshots/front-door.jpg
 docker cp reolink-cli-reolink-1:/data/cache/reolink-cli/snapshots/front-door.jpg ./front-door.jpg
 ```
 
@@ -256,11 +259,11 @@ Reolink image remains `10001:10001`. For a new OpenClaw deployment, build a
 separate tagged gateway image and use a new project/volume:
 
 ```bash
-docker build --build-arg REOLINK_UID=1000 --build-arg REOLINK_GID=1000 \
+docker build -f container/Dockerfile --build-arg REOLINK_UID=1000 --build-arg REOLINK_GID=1000 \
   -t reolink-cli:0.21.0-agent .
 REOLINK_IMAGE=reolink-cli:0.21.0-agent \
-  docker compose -p reolink-agent up -d --no-build
-docker compose -p reolink-agent exec reolink reolink-cli device add front-door \
+  docker compose -p reolink-agent -f container/compose.yaml up -d --no-build
+docker compose -p reolink-agent -f container/compose.yaml exec reolink reolink-cli device add front-door \
   --host 192.0.2.30 --user admin
 docker build -f container/agent.Dockerfile \
   --build-arg REOLINK_IMAGE=reolink-cli:0.21.0-agent \
@@ -274,7 +277,7 @@ to an existing UID-10001 data volume and expect permissions to change. Existing
 deployments need a backup and a deliberate ownership migration during planned
 downtime; do not weaken mode-0600 credentials or silently chown user data.
 
-`compose.openclaw.yaml` is an overlay for **OpenClaw's own Compose file**. It
+`container/compose.openclaw.yaml` is an overlay for **OpenClaw's own Compose file**. It
 keeps OpenClaw's existing startup command, environment and state/workspace
 volumes. From that deployment's directory, with its existing `.env` and all
 previously used overrides, add the Reolink overlay last:
@@ -284,9 +287,9 @@ export REOLINK_AGENT_IMAGE=openclaw-reolink:2026.10.5
 export REOLINK_NETWORK=reolink-agent_default
 export REOLINK_DATA_VOLUME=reolink-agent_reolink-data
 docker compose -f docker-compose.yml \
-  -f /absolute/path/to/reolink-cli/compose.openclaw.yaml config --quiet
+  -f /absolute/path/to/reolink-cli/container/compose.openclaw.yaml config --quiet
 docker compose -f docker-compose.yml \
-  -f /absolute/path/to/reolink-cli/compose.openclaw.yaml up -d
+  -f /absolute/path/to/reolink-cli/container/compose.openclaw.yaml up -d
 ```
 
 This overlay requires Docker Engine 26+ and Compose 2.35+ for named-volume
@@ -331,7 +334,7 @@ for each agent trust boundary.
 Verify the actual image and registered camera, optionally capturing one image:
 
 ```bash
-python3 scripts/check-agent-container.py \
+python3 container/check-agent-container.py \
   --agent-image openclaw-reolink:2026.10.5 \
   --gateway-container reolink-agent-reolink-1 \
   --openclaw --camera front-door --snapshot
@@ -357,10 +360,10 @@ explicit operator choice (`cache status`, then a reviewed cleanup).
 ## Build and validate architectures
 
 ```bash
-docker buildx build --platform linux/arm64 --load -t reolink-cli:0.21.0-arm64 .
-python3 scripts/check-container.py --image reolink-cli:0.21.0-arm64
-docker buildx build --platform linux/amd64 --load -t reolink-cli:0.21.0-amd64 .
-python3 scripts/check-container.py --image reolink-cli:0.21.0-amd64
+docker buildx build -f container/Dockerfile --platform linux/arm64 --load -t reolink-cli:0.21.0-arm64 .
+python3 container/check-container.py --image reolink-cli:0.21.0-arm64
+docker buildx build -f container/Dockerfile --platform linux/amd64 --load -t reolink-cli:0.21.0-amd64 .
+python3 container/check-container.py --image reolink-cli:0.21.0-amd64
 ```
 
 The check uses a unique disposable Compose project and removes only that

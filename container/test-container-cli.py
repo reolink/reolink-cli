@@ -13,7 +13,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins/reolink-cli" if (ROOT / "plugins/reolink-cli").is_dir() else ROOT
-SETUP = ROOT / "scripts/setup-container-cli.py"
+SETUP = ROOT / "container/setup-container-cli.py"
 spec = importlib.util.spec_from_file_location("container_cli", SETUP)
 setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)
@@ -191,7 +191,7 @@ class AgentComposeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             file = Path(temp) / "compose.json"
             file.write_text(json.dumps(base))
-            result = subprocess.run(["docker", "compose", "-f", str(file), "-f", str(ROOT / "compose.openclaw.yaml"),
+            result = subprocess.run(["docker", "compose", "-f", str(file), "-f", str(ROOT / "container/compose.openclaw.yaml"),
                                      "config", "--format", "json"], capture_output=True, text=True,
                                     env=dict(os.environ, REOLINK_AGENT_IMAGE="openclaw-reolink:fixture"), timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
