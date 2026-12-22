@@ -1,15 +1,24 @@
 # Container deployment
 
-
 The root Dockerfile packages the published **external, LAN-only** Linux musl
 release for `amd64` or `arm64`. It downloads no source or internal SDK, verifies
 the archive against the checksum committed to the canonical public repository,
-checks the archive for non-public binary fingerprints, and retains the binary EULA and third-party
-notices. `REOLINK_VERSION` selects the published binary version, not this
-checkout's unbuilt Rust changes. The Compose image name is a local build tag;
-no public container registry is assumed.
+checks the archive for non-public binary fingerprints, and retains the binary
+EULA and third-party notices. `REOLINK_VERSION` selects the published binary
+version, not this checkout's unbuilt Rust changes. The Compose image name is a
+local build tag; no public container registry is assumed.
 
-### Prebuilt images and publication
+## Contents
+
+- [Prebuilt images and publication](#prebuilt-images-and-publication)
+- [Network modes](#network-modes)
+- [Desktop CLI and skills](#desktop-cli-and-skills)
+- [Desktop MCP](#desktop-mcp)
+- [Retrieve media](#retrieve-media)
+- [OpenClaw and other containerized agents](#openclaw-and-other-containerized-agents)
+- [Build and validate architectures](#build-and-validate-architectures)
+
+## Prebuilt images and publication
 
 The manual `Publish external container` GitHub Actions workflow prepares a
 versioned multi-platform image at
@@ -25,7 +34,7 @@ anonymous pull before advertising it as a public installation option. After
 the image is published, users need only the Compose file, rather than Rust or
 a source build:
 
-```sh
+```bash
 REOLINK_IMAGE=ghcr.io/reolink/reolink-cli:0.21.0-external \
   docker compose up -d --no-build --pull always
 ```
@@ -36,7 +45,7 @@ Until publication is verified, use the local build below.
 
 From a checkout containing `Dockerfile` and `compose.yaml`:
 
-```sh
+```bash
 docker compose up -d --build
 docker compose ps
 docker compose exec reolink reolink-cli --version
@@ -62,7 +71,7 @@ The named `reolink-data` volume survives container recreation and ordinary
 saved media. Back it up before upgrades. To select another published version,
 set `REOLINK_VERSION` when running Compose, then rebuild and recreate the service.
 
-### Network modes
+## Network modes
 
 Default bridge mode publishes **no host ports**. Use a known camera IP when LAN
 broadcast discovery cannot cross the container network. Desktop clients use
@@ -73,7 +82,7 @@ Each container's `127.0.0.1` refers to itself.
 
 For LAN broadcast discovery on a Linux host:
 
-```sh
+```bash
 docker compose -f compose.yaml -f compose.host.yaml up -d --build
 ```
 
@@ -82,13 +91,13 @@ port must be free. Docker Desktop/NAS networking varies; validate discovery on
 the actual platform rather than assuming Linux host behavior. The gateway's
 HTTP API and TCP control port are not public remote MCP endpoints.
 
-### Desktop CLI and skills
+## Desktop CLI and skills
 
 The recommended desktop entry is installed once using Python 3 and Docker CLI.
 Python is only needed for setup/checks; the installed entry needs Docker alone.
 Run this from the checkout after starting the container:
 
-```sh
+```bash
 python3 scripts/setup-container-cli.py install
 export PATH="$HOME/.local/reolink-container/bin:$PATH"
 reolink-cli --version
@@ -128,7 +137,7 @@ workflow. Do not put passwords in command arguments or AI chat.
 For a NAS, create an authenticated Docker SSH context once, then install the
 same entry on the desktop:
 
-```sh
+```bash
 docker context create reolink-nas --docker host=ssh://USER@NAS
 python3 scripts/setup-container-cli.py install --context reolink-nas
 ```
@@ -142,7 +151,7 @@ daemon is not needed when Docker CLI can reach that remote context.
 
 If no desktop entry is wanted, select a container directly in the packaged launcher:
 
-```sh
+```bash
 export REOLINK_CONTAINER=reolink-cli-reolink-1
 # For a NAS, also set: export REOLINK_DOCKER_CONTEXT=reolink-nas
 sh plugins/reolink-cli/scripts/run-cli.sh --camera front-door info
@@ -161,7 +170,7 @@ launcher and `docker cp` then work against the remote Docker host. Keep device
 credentials in the NAS volume. Access to a Docker context grants powerful host
 control; do not expose an unauthenticated Docker socket or TCP API.
 
-### Desktop MCP
+## Desktop MCP
 
 When the desktop entry is installed on the client's PATH, the plugin's existing
 `reolink-cli mcp-server` command also reaches that container. No replacement MCP
@@ -187,7 +196,7 @@ using a different Compose project. No pseudo-TTY is allocated:
 
 For standalone Claude Code MCP registration, use:
 
-```sh
+```bash
 claude mcp add reolink-container -- docker exec -i reolink-cli-reolink-1 reolink-cli mcp-server
 claude mcp list
 ```
@@ -198,7 +207,7 @@ installed Docker-backed entry, it still uses the native CLI. For a session
 using that plugin with only the supplied MCP configuration, save the JSON as
 `reolink-container.mcp.json` outside the plugin and run:
 
-```sh
+```bash
 claude --plugin-dir . --strict-mcp-config --mcp-config ./reolink-container.mcp.json
 ```
 
@@ -207,12 +216,12 @@ other desired servers in the JSON too. OpenAI skills-only users select the
 container launcher instead; they do not need MCP. These remain local-execution
 workflows and do not enable ordinary cloud chat to reach a LAN.
 
-### Retrieve media
+## Retrieve media
 
 Save snapshots and recordings under the persistent cache, then copy only the
 requested file to the desktop. Container paths are not host paths:
 
-```sh
+```bash
 docker compose exec reolink reolink-cli --camera front-door snapshot --file /data/cache/reolink-cli/snapshots/front-door.jpg
 docker cp reolink-cli-reolink-1:/data/cache/reolink-cli/snapshots/front-door.jpg ./front-door.jpg
 ```
@@ -226,7 +235,7 @@ Live `preview play` needs a display and ffplay, which the headless image does
 not contain; use file capture and retrieve it, or play an authorized stream in
 a desktop player.
 
-### OpenClaw and other containerized agents
+## OpenClaw and other containerized agents
 
 There are two supported execution layouts:
 
@@ -246,7 +255,7 @@ tested here uses `1000:1000`; verify your own image with `id`. The ordinary
 Reolink image remains `10001:10001`. For a new OpenClaw deployment, build a
 separate tagged gateway image and use a new project/volume:
 
-```sh
+```bash
 docker build --build-arg REOLINK_UID=1000 --build-arg REOLINK_GID=1000 \
   -t reolink-cli:0.21.0-agent .
 REOLINK_IMAGE=reolink-cli:0.21.0-agent \
@@ -270,7 +279,7 @@ keeps OpenClaw's existing startup command, environment and state/workspace
 volumes. From that deployment's directory, with its existing `.env` and all
 previously used overrides, add the Reolink overlay last:
 
-```sh
+```bash
 export REOLINK_AGENT_IMAGE=openclaw-reolink:2026.10.5
 export REOLINK_NETWORK=reolink-agent_default
 export REOLINK_DATA_VOLUME=reolink-agent_reolink-data
@@ -293,7 +302,13 @@ Merge this skill setting into the existing OpenClaw configuration, retaining
 its other values:
 
 ```json
-{"skills":{"load":{"extraDirs":["/opt/reolink/skills"]}}}
+{
+  "skills": {
+    "load": {
+      "extraDirs": ["/opt/reolink/skills"]
+    }
+  }
+}
 ```
 
 Check `openclaw skills info reolink-cli --json` in the actual execution
@@ -315,7 +330,7 @@ for each agent trust boundary.
 
 Verify the actual image and registered camera, optionally capturing one image:
 
-```sh
+```bash
 python3 scripts/check-agent-container.py \
   --agent-image openclaw-reolink:2026.10.5 \
   --gateway-container reolink-agent-reolink-1 \
@@ -336,12 +351,12 @@ HTTP tool endpoint is not the agent execution path; do not relax its tool policy
 for this integration. If hardening the agent root filesystem as read-only, retain
 its own writable state/cache/temp directories as required by that pinned image.
 Container images disable duplicate application log files; Compose stdout logs
-rotate at 10 MB with three retained files. Media/cache retention remains an explicit operator choice (`cache status`,
-then a reviewed cleanup).
+rotate at 10 MB with three retained files. Media/cache retention remains an
+explicit operator choice (`cache status`, then a reviewed cleanup).
 
-### Build and validate architectures
+## Build and validate architectures
 
-```sh
+```bash
 docker buildx build --platform linux/arm64 --load -t reolink-cli:0.21.0-arm64 .
 python3 scripts/check-container.py --image reolink-cli:0.21.0-arm64
 docker buildx build --platform linux/amd64 --load -t reolink-cli:0.21.0-amd64 .

@@ -726,7 +726,8 @@ reolink-cli events monitor run
 
 Closing the terminal does not turn it into a system service. Use
 `events monitor status` and `events monitor history --last 20` from another
-terminal. See the [event-monitor reference](../plugins/reolink-cli/skills/reolink-cli/references/event-monitor.md)
+terminal. See the
+[event-monitor reference](../skills/reolink-cli/references/event-monitor.md)
 for rule syntax and actions.
 
 ### Wi-Fi, users, and reboot
@@ -1003,8 +1004,8 @@ the selected alias has no channel, the device-level target is used.
 Upgrade one target at a time. Batch selectors do not route a firmware package to
 each child, and a channel that exists only in `config.toml` does not select a
 child for this command. Before upgrading the Hub itself, run `device resolve` to
-confirm that the parent alias is not a child alias. See the [firmware reference](cli-reference.md#system-upgrade)
-for routing details.
+confirm that the parent alias is not a child alias. See the
+[firmware reference](cli-reference.md#system-upgrade) for routing details.
 
 ## Multiple cameras
 

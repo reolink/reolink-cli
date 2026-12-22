@@ -8,6 +8,21 @@ The public release is a LAN-only build. It connects to cameras through their
 local address and does not provide a remote relay transport. Use it only with
 cameras you own or are authorised to administer.
 
+## Contents
+
+- [How the pieces fit together](#how-the-pieces-fit-together)
+- [Requirements](#requirements)
+- [Start the gateway](#start-the-gateway)
+- [Configure an MCP client](#configure-an-mcp-client)
+- [Protocol lifecycle](#protocol-lifecycle)
+- [Available tool groups](#available-tool-groups)
+- [Select a camera for each call](#select-a-camera-for-each-call)
+- [Common workflows](#common-workflows)
+- [Security and privacy](#security-and-privacy)
+- [Troubleshooting](#troubleshooting)
+- [Classified alarm-video intervals](#classified-alarm-video-intervals)
+- [Related references](#related-references)
+
 ## How the pieces fit together
 
 The integration has three processes or layers:
@@ -275,14 +290,6 @@ When reporting a failure, include the CLI version, gateway address class (local
 or LAN), tool name, target alias, exact error code, and a redacted result. Do
 not include passwords, credential files, or complete configuration directories.
 
-## Related references
-
-- [Operator Guide](operator-guide.md) — installation, camera registration,
-  gateway operation, Hub/NVR workflows, and troubleshooting
-- [CLI Reference](cli-reference.md) — command-oriented CLI index
-- [Security Policy](../.github/SECURITY.md) — reporting and data-handling guidance
-- `reolink-cli mcp-server --help` — release-specific startup options
-
 ## Classified alarm-video intervals
 
 `camera_vod_alarms` is a read-only tool for the separate device alarm-video
@@ -290,3 +297,11 @@ index. Required `from` and `to` values use the device's local wall clock;
 optional inputs include `camera`, `channel`, `recordType`, `streamType` and
 `limit`. Results are alarm intervals, not rewritten ordinary recording metadata.
 A firmware-specific unsupported response remains an error, not an empty success.
+
+## Related references
+
+- [Operator Guide](operator-guide.md): installation, camera registration,
+  gateway operation, Hub/NVR workflows, and troubleshooting
+- [CLI Reference](cli-reference.md): command-oriented CLI index
+- [Security Policy](../.github/SECURITY.md): reporting and data-handling guidance
+- `reolink-cli mcp-server --help`: release-specific startup options

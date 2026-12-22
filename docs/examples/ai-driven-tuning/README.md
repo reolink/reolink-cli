@@ -1,6 +1,6 @@
 # AI-Driven Surveillance Tuning
 
-This guide demonstrates how to use an AI agent (like Claude Code, Cursor, Codex, or Gemini) equipped with the `reolink-cli` skill to autonomously tune your camera's sensitivity settings. 
+This guide demonstrates how to use an AI agent (like Claude Code, Cursor, Codex, or Gemini) equipped with the `reolink-cli` skill to autonomously tune your camera's sensitivity settings.
 
 Tuning security cameras to balance true positive detections (people, vehicles) against false alarms (cobwebs, moving shadows, rain, insects) is notoriously difficult. By combining the `reolink-cli` plugin with an AI agent's goal-driven behavior, you can automate this calibration process.
 
@@ -44,5 +44,5 @@ If your agent supports autonomous goal execution (like `/goal` in AGY/Gemini, or
 
 ## Firmware Considerations
 
-The AI agent will attempt to use API-level commands to adjust settings. However, some battery-powered cameras may not support changing recording schedules via the API (returning `400` or `405` errors). 
+The AI agent will attempt to use API-level commands to adjust settings. However, some battery-powered cameras may not support changing recording schedules via the API (returning `400` or `405` errors).
 If this occurs, the agent will gracefully detect the constraint and provide you with concise instructions on how to make the necessary schedule changes manually via the Reolink App, before continuing to monitor the results.
